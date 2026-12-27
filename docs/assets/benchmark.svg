@@ -3,14 +3,14 @@
 <rect width="1200" height="760" fill="white"/>
 <g fill="#2563eb">
 <g transform="translate(51 40) scale(.054)"><path fill-rule="evenodd" d="M287.56,0H745.26A27.06,27.06,0,0,1,772.32,27.06V484.77A27.06,27.06,0,0,1,745.26,511.83H284.51A24.01,24.01,0,0,1,260.5,487.82V27.06A27.06,27.06,0,0,1,287.56,0ZM260.5,358.28a153.55,153.55,0,1,0,307.1,0a153.55,153.55,0,1,0,-307.1,0Z"/><circle cx="153.55" cy="377.64" r="153.55"/></g>
-<text x="103" y="68" font-size="30" font-weight="600" letter-spacing="-1">context.dev</text>
+<text x="103" y="68" font-size="30" font-weight="600" letter-spacing="-1">IEXDevs</text>
 </g>
-<text x="1144" y="68" text-anchor="end" font-size="24" fill="#535863">Slop Sans</text>
+<text x="1144" y="68" text-anchor="end" font-size="24" fill="#535863">Proofline</text>
 <text x="52" y="151" font-size="60" letter-spacing="-2">AI passages <tspan fill="#2563eb">caught</tspan></text>
 <text x="55" y="202" font-size="27" fill="#535863">Each model could flag at most 1% of human passages.</text>
 <text x="55" y="286" font-size="30" font-weight="600">Six development sources</text>
 <text x="1144" y="286" text-anchor="end" font-size="23" fill="#535863">1,850 human + 1,850 AI</text>
-<text x="55" y="360" font-size="28">Slop Sans</text>
+<text x="55" y="360" font-size="28">Proofline</text>
 <circle cx="284" cy="343" r="4.6" fill="#2563eb" stroke="#2563eb"/>
 <circle cx="298" cy="343" r="4.6" fill="#2563eb" stroke="#2563eb"/>
 <circle cx="312" cy="343" r="4.6" fill="#2563eb" stroke="#2563eb"/>
@@ -216,7 +216,7 @@
 <text x="1144" y="432" text-anchor="end" font-size="39" font-weight="600">61.0%</text>
 <text x="55" y="515" font-size="30" font-weight="600">HAPE reserve after overlap filtering</text>
 <text x="1144" y="515" text-anchor="end" font-size="23" fill="#535863">485 human + 485 AI</text>
-<text x="55" y="589" font-size="28">Slop Sans</text>
+<text x="55" y="589" font-size="28">Proofline</text>
 <circle cx="284" cy="572" r="4.6" fill="#2563eb" stroke="#2563eb"/>
 <circle cx="298" cy="572" r="4.6" fill="#2563eb" stroke="#2563eb"/>
 <circle cx="312" cy="572" r="4.6" fill="#2563eb" stroke="#2563eb"/>

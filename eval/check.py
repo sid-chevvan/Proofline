@@ -12,7 +12,7 @@ from fontTools.ttLib import TTFont
 
 root = Path(__file__).resolve().parents[1]
 here = root / "eval"
-path = Path(sys.argv[1]) if len(sys.argv) > 1 else root / "dist/SlopSans.ttf"
+path = Path(sys.argv[1]) if len(sys.argv) > 1 else root / "dist/ProoflineSans.ttf"
 tt = TTFont(path)
 face = hb.Face(path.read_bytes())
 font = hb.Font(face)

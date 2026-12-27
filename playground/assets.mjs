@@ -10,8 +10,8 @@ for (const name of ['mined.txt', 'cues.txt', 'phrases.txt']) {
 }
 await writeFile('public/slop-model.json', JSON.stringify({ phrases: [...phrases] }));
 for (const file of [
-  'SlopSans.woff2',
-  'SlopSans.ttf',
+  'ProoflineSans.woff2',
+  'ProoflineSans.ttf',
   'OFL.txt',
   'EcoGPT-LICENSE.txt',
   'Spare-Key.mp4',

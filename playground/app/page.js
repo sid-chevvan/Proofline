@@ -297,7 +297,7 @@ export default function Playground() {
       if (file.format === 'md') next.content = new MarkdownManager({extensions}).parse(text);
       if (file.format === 'slop') {
         const data = JSON.parse(text);
-        if (data.version !== 1 || data.content?.type !== 'doc') throw new Error('Invalid Slop Sans page.');
+        if (data.version !== 1 || data.content?.type !== 'doc') throw new Error('Invalid Proofline page.');
         next = { ...next, title:String(data.title || name), autoTitle:!!data.autoTitle, content:data.content,
           font:data.font, small:!!data.small, wide:!!data.wide, spell:data.spell !== false,
           nowrap:!!data.nowrap, breadcrumb:!!data.breadcrumb };
@@ -679,7 +679,7 @@ function Writer({ doc, docs, edit, open, createChild, files, openDisk, remove, r
       if (/\.(md|markdown)$/i.test(selected.name)) next.content = new MarkdownManager({ extensions }).parse(content);
       open(next);
     } catch {
-      reportProblem({ title: 'That file couldn’t be opened', message: `Slop Sans couldn’t read “${selected.name}”.`, hint: 'It opens .md, .txt and .tex files. Check that the file isn’t open in another program.' });
+      reportProblem({ title: 'That file couldn’t be opened', message: `Proofline couldn’t read “${selected.name}”.`, hint: 'It opens .md, .txt and .tex files. Check that the file isn’t open in another program.' });
     }
   }
   const mainClass = 'writer' + (doc.tex ? ' tex-mode' : '') + (doc.wide ? ' wide' : '') + (doc.nowrap ? ' no-wrap' : '') + (doc.small ? ' small-type' : '') + (doc.focus ? ' focus-mode' : '') + (doc.typewriter ? ' typewriter' : '') + (doc.lines ? ' lines-' + doc.lines : '');
@@ -771,7 +771,7 @@ function Writer({ doc, docs, edit, open, createChild, files, openDisk, remove, r
             <Printer />
             Print or save PDF
           </button>
-          <a href="/SlopSans.ttf" download>
+          <a href="/ProoflineSans.ttf" download>
             <Download />
             Download font
           </a>

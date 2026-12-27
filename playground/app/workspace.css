@@ -90,6 +90,11 @@
 .group-files { padding-left: 16px; }
 .library .appearance { border-top: 1px solid var(--line); border-radius: 0; padding-top: 10px; min-height: 48px; }
 .appearance span { margin-left: auto; font-size: 12px; color: var(--muted); }
+.library .about { border-top: 0; min-height: 40px; padding-top: 0; color: var(--muted); }
+.organize .about-copy p { font-size: 13.5px; line-height: 1.55; color: var(--muted); margin: 0 0 10px; }
+.organize .about-copy p:last-child { margin-bottom: 0; }
+.organize .about-copy strong { color: var(--ink); }
+.organize .about-copy a { color: var(--accent); }
 .library p { font-size: 13px; margin-inline: 11px; }
 .shade { display: none; }
 .organize {

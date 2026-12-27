@@ -97,6 +97,7 @@ function setColor(editor, name, background, whole) {
 
 function commandList({ editor: e, doc, docs, edit, addLink, newChild, notice, go }, picker) {
   const autofill = (() => { try { return localStorage.getItem('slop.autofill') !== '0'; } catch { return true; } })();
+  const autoGrammar = (() => { try { return localStorage.getItem('slop.grammar.auto') !== '0'; } catch { return true; } })();
   const items = [];
   const add = (group, name, icon, run, keys = '', hint = '', swatch = '') =>
     items.push({ group, name, icon, run, keys, hint, swatch });
@@ -206,6 +207,12 @@ function commandList({ editor: e, doc, docs, edit, addLink, newChild, notice, go
   }, 'autocomplete completion ghost text tab suggest inline', autofill ? 'On' : 'Off');
   add('Editing', 'Review plain language (F8)', Lightbulb, () => document.dispatchEvent(new CustomEvent('review-writing')), 'grammar style proofread human plain english review cliche');
   add('Editing', 'Fix all grammar', Lightbulb, () => document.dispatchEvent(new CustomEvent('fix-writing')), 'grammar proofread fix all');
+  add('Editing', autoGrammar ? 'Turn off grammar autofix' : 'Turn on grammar autofix', Lightbulb, () => {
+    let on = true;
+    try { on = localStorage.getItem('slop.grammar.auto') === '0'; localStorage.setItem('slop.grammar.auto', on ? '1' : '0'); } catch {}
+    document.dispatchEvent(new CustomEvent('slop-grammar-auto', { detail: on }));
+    notice(on ? 'Grammar autofix on. Clear errors fix as you type.' : 'Grammar autofix off. Press Tab on a suggestion.');
+  }, 'grammar autofix autocorrect as you type proofread', autoGrammar ? 'On' : 'Off');
   add('Page layout', 'Show corrected spelling (Geist Auto)', CaseSensitive, () => {
     const w = document.querySelector('.workspace');
     const on = !w.hasAttribute('data-autofont');

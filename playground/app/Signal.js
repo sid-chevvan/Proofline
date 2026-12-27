@@ -9,7 +9,7 @@ export default function Signal({ text, words }) {
     let cancelled = false;
     const timer = setTimeout(async () => {
       await document.fonts.ready;
-      if (cancelled || !document.fonts.check('17px Slop')) return;
+      if (cancelled || !document.fonts.check('17px Proofline')) return;
       const sample = text
         .trim()
         .split(/\s+/, 160)

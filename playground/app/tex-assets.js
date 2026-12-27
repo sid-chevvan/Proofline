@@ -184,7 +184,7 @@ export function useTeXAssets(docId, enabled) {
         });
         total += bytes.length;
       } catch {
-        problems.push(`Slop Sans couldn’t read “${file.name}”. It may be open in another program or no longer exist.`);
+        problems.push(`Proofline couldn’t read “${file.name}”. It may be open in another program or no longer exist.`);
       }
     }
     if (added.length) await commit([...current, ...added]);

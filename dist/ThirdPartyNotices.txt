@@ -1,4 +1,4 @@
-MiniLM from https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2 fine-tuned, exported and quantized for Slop Sans.
+MiniLM from https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2 fine-tuned, exported and quantized for Proofline.
 
                                  Apache License
                            Version 2.0, January 2004

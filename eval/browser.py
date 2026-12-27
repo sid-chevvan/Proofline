@@ -13,7 +13,7 @@ with sync_playwright() as pw:
     page = browser.new_page(
         viewport={"width": 1120, "height": 820}, device_scale_factor=2
     )
-    for file in sys.argv[1:] or ["dist/SlopSans.woff2", "dist/SlopSans.ttf"]:
+    for file in sys.argv[1:] or ["dist/ProoflineSans.woff2", "dist/ProoflineSans.ttf"]:
         url = (base / file).as_uri()
         page.goto((base / "eval/fixture.html").as_uri())
         page.evaluate(
@@ -76,6 +76,6 @@ with sync_playwright() as pw:
         with page.expect_download() as event:
             page.get_by_text("Download TTF").click()
         assert (
-            event.value.path().read_bytes() == (base / "dist/SlopSans.ttf").read_bytes()
+            event.value.path().read_bytes() == (base / "dist/ProoflineSans.ttf").read_bytes()
         )
     browser.close()

@@ -1,6 +1,6 @@
 @font-face {
-  font-family: Slop;
-  src: url('/SlopSans.woff2') format('woff2');
+  font-family: Proofline;
+  src: url('/ProoflineSans.woff2') format('woff2');
   font-display: swap;
 }
 
@@ -119,7 +119,7 @@ video {
   left: 0;
   visibility: hidden;
   white-space: pre;
-  font-family: Slop;
+  font-family: Proofline;
   font-size: 2048px;
   line-height: 1;
   font-kerning: none;
@@ -267,7 +267,7 @@ select {
 }
 .paper > input {
   font:
-    600 30px/1.3 Slop,
+    600 30px/1.3 Proofline,
     sans-serif;
   letter-spacing: -0.035em;
   border: 0;
@@ -290,7 +290,7 @@ select {
   font-variant-ligatures: normal;
   font-size: 17px;
   line-height: 1.68;
-  font-family: Slop, sans-serif;
+  font-family: Proofline, sans-serif;
   letter-spacing: normal;
   font-kerning: normal;
   font-feature-settings: 'calt' 1;

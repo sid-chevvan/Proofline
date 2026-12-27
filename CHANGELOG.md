@@ -1,9 +1,23 @@
 # Changelog
 
+## 0.1.0
+
+### Rebrand
+- The app is now **Proofline**, by IEXDevs. New name, wordmark, app icon, installer and download names.
+- The typeface is now **Proofline Sans**, with the same cliché underlines and passage scoring.
+- Context.dev branding is gone from the app and docs. A new **About** panel credits the original Slop Sans code and font by Context.dev, with thanks for the foundation.
+- New home: [proofline.iexdevs.com](https://proofline.iexdevs.com).
+
+### Writing
+- Inline grammar: errors get a rounded, soft-coloured highlight as you type, and `Tab` applies the first suggestion without leaving the keyboard.
+- Clear grammar mistakes fix themselves while you write, including `a` / `an`, contractions, repeated words, subject–verb agreement, “could of”, `then` / `than`, spacing and common phrases. Each correction glows sky blue for a moment, then fades. Turn it off in the command palette with **Turn off grammar autofix**.
+- `Tab` on a misspelled word now accepts the top spelling suggestion, even before the suggestion card opens.
+- The review card shows a `Tab` hint, and grammar, style and spelling corrections share the same rounded highlight.
+
 ## 0.0.4
 
 ### Writing
-- Autofill: pause after a few words and a grey suggestion appears at the caret. Press Tab to accept, keep typing to ignore, or press Esc to dismiss. Suggestions learn from drafts already on your device and from the examples, and skip phrases on the Slop Sans cliché list.
+- Autofill: pause after a few words and a grey suggestion appears at the caret. Press Tab to accept, keep typing to ignore, or press Esc to dismiss. Suggestions learn from drafts already on your device and from the examples, and skip phrases on the Proofline cliché list.
 - A human proofreader: the footer lightbulb shows a count, and F8 opens a plain-language card. Fix subject–verb agreement, a/an, then/than, contractions, repeated words, spacing, wordy phrases and AI clichés. Choose a replacement, Ignore, Next issue or Fix all grammar.
 - New command-palette actions: Turn autofill on or off, Review plain language (F8), Fix all grammar and Plain-language check.
 - The guide is in `docs/WRITING.md`, with the rule and model notes for contributors.
@@ -23,7 +37,7 @@
 - Tooltips close when their control is removed or when the pointer moves between controls.
 
 ### Releases
-- Downloads include the static web app (`SlopSans-web-*.zip`), the Windows portable build (`SlopSans-windows-*.zip`) and the installer (`SlopSans-Setup-*.exe`).
+- Downloads include the static web app (`Proofline-web-*.zip`), the Windows portable build (`Proofline-windows-*.zip`) and the installer (`Proofline-Setup-*.exe`).
 
 ## 0.0.3
 

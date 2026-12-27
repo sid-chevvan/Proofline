@@ -175,7 +175,7 @@ export default function Assistant({ editor, doc, setNotice }) {
         <h2><Bot />Assistant</h2>
         <button type="button" aria-label="Close assistant" onClick={() => setOpen(false)}><X /></button>
       </header>
-      {!desktop && <p className="assistant-note">The assistant runs in the Slop Sans desktop app.</p>}
+      {!desktop && <p className="assistant-note">The assistant runs in the Proofline desktop app.</p>}
       {desktop && !connected && (
         <div className="assistant-setup">
           <p>Connect an AI coding agent that supports the Agent Client Protocol. It runs on this computer, and can read your open draft only when you ask something.</p>

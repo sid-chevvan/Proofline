@@ -43,9 +43,9 @@ jobs:
       - name: Package the web app
         run: |
           cp NOTICE.md LICENSE dist/OFL.txt dist/EcoGPT-LICENSE.txt dist/ThirdPartyNotices.txt playground/out/
-          cd playground/out && zip -qr "../../SlopSans-web-v${{ needs.version.outputs.version }}.zip" .
+          cd playground/out && zip -qr "../../Proofline-web-v${{ needs.version.outputs.version }}.zip" .
       - uses: actions/upload-artifact@v4
-        with: { name: web, path: SlopSans-web-*.zip, retention-days: 1 }
+        with: { name: web, path: Proofline-web-*.zip, retention-days: 1 }
       - uses: actions/upload-artifact@v4
         with: { name: editor, path: playground/out, retention-days: 1 }
 
@@ -66,22 +66,22 @@ jobs:
       - name: Build the app
         shell: pwsh
         run: |
-          ./desktop/build.ps1 -Libs "$PWD\libs" -Out "$PWD\SlopSans"
-          Copy-Item editor "SlopSans\editor" -Recurse
-          Copy-Item NOTICE.md, LICENSE, dist\OFL.txt, dist\EcoGPT-LICENSE.txt, dist\ThirdPartyNotices.txt SlopSans\
-          Compress-Archive SlopSans\* "SlopSans-windows-v${{ needs.version.outputs.version }}.zip"
+          ./desktop/build.ps1 -Libs "$PWD\libs" -Out "$PWD\Proofline"
+          Copy-Item editor "Proofline\editor" -Recurse
+          Copy-Item NOTICE.md, LICENSE, dist\OFL.txt, dist\EcoGPT-LICENSE.txt, dist\ThirdPartyNotices.txt Proofline\
+          Compress-Archive Proofline\* "Proofline-windows-v${{ needs.version.outputs.version }}.zip"
       - name: Build the setup program
         shell: pwsh
         run: |
           choco install innosetup -y --no-progress | Out-Null
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Qp "/DAppVersion=${{ needs.version.outputs.version }}" "/DSourceDir=$PWD\SlopSans" "/O$PWD" desktop\installer.iss
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Qp "/DAppVersion=${{ needs.version.outputs.version }}" "/DSourceDir=$PWD\Proofline" "/O$PWD" desktop\installer.iss
           if ($LASTEXITCODE) { throw 'Installer build failed' }
       - uses: actions/upload-artifact@v4
         with:
           name: windows
           path: |
-            SlopSans-windows-*.zip
-            SlopSans-Setup-*.exe
+            Proofline-windows-*.zip
+            Proofline-Setup-*.exe
           retention-days: 1
 
   publish:
@@ -102,5 +102,5 @@ jobs:
             # Release notes: this version's section of CHANGELOG.md, then GitHub's generated "what's changed".
             awk -v v="${{ needs.version.outputs.version }}" '/^## /{p=($2==v)} p&&!/^## /' CHANGELOG.md > notes.md
             [ -s notes.md ] || echo "No changelog entry for $v." > notes.md
-            gh release create "$v" assets/* --target "$GITHUB_SHA" --title "Slop Sans $v" --notes-file notes.md --generate-notes
+            gh release create "$v" assets/* --target "$GITHUB_SHA" --title "Proofline $v" --notes-file notes.md --generate-notes
           fi

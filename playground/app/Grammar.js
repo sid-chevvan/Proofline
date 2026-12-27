@@ -3,8 +3,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { findIssues } from './writing-rules.mjs';
 import { loadSlop } from './slop.mjs';
+import { paintInk, rangeFor } from './ink';
 import { Lightbulb, X } from './Icons';
 
+const autoKey = 'slop.grammar.auto';
+// Rules safe enough to apply while typing: one obvious wording, no judgement call.
+const AUTO_TITLES = new Set([
+  'A or an', 'Apostrophe', 'Spacing', 'Extra punctuation', 'Could of', 'Then or than',
+  'A lot', 'Intensive purposes', 'Couldn’t care less', 'Between you and me',
+  'Subject and verb', 'Past participle', 'There is / there are', 'Repeated word',
+]);
 const layers = ['.commands', 'dialog[open]', '.formula', '.problem-pop', '.spelling-menu', '.selection-tools'];
 const blocked = () => layers.some((selector) => {
   const el = document.querySelector(selector);
@@ -34,15 +42,6 @@ function blocks(doc) {
   return found;
 }
 
-function rangeFor(view, from, to) {
-  const a = view.domAtPos(from, 1);
-  const b = view.domAtPos(to, -1);
-  const range = document.createRange();
-  range.setStart(a.node, a.offset);
-  range.setEnd(b.node, b.offset);
-  return range;
-}
-
 export default function Grammar({ editor, enabled, edit, notice }) {
   const [count, setCount] = useState(0);
   const [menu, setMenu] = useState(null);
@@ -56,6 +55,11 @@ export default function Grammar({ editor, enabled, edit, notice }) {
   const replaceIssue = useRef(null);
   const removeIssue = useRef(null);
   const ignoreIssue = useRef(null);
+  const ink = useRef(null);
+  const flash = useRef(null);
+  const flashTimer = useRef(null);
+  const auto = useRef(true);
+  const pendingAuto = useRef(false);
 
   useEffect(() => {
     if (!editor) return undefined;
@@ -68,6 +72,8 @@ export default function Grammar({ editor, enabled, edit, notice }) {
       return undefined;
     }
     let alive = true;
+    const layer = ink.current;
+    try { auto.current = localStorage.getItem(autoKey) !== '0'; } catch {}
 
     loadSlop().then((model) => {
       if (!alive) return;
@@ -79,27 +85,68 @@ export default function Grammar({ editor, enabled, edit, notice }) {
     const paper = paperFor(editor);
     let timer;
     let frame;
+    let scrollFrame;
 
     const hide = () => { openKey.current = null; setMenu(null); };
     const clear = () => {
       CSS.highlights?.delete('grammar');
       CSS.highlights?.delete('plain-style');
     };
+    const marksFor = (list) => list.map((issue) => ({
+      from: issue.from, to: issue.to, className: 'ink-' + issue.kind,
+    }));
+    const repaint = () => paintInk(layer, view, [...marksFor(issues.current), ...(flash.current || [])]);
     const paint = (list) => {
-      if (!CSS.highlights || !window.Highlight) return;
-      const grammar = new Highlight();
-      const style = new Highlight();
-      grammar.priority = 2;
-      style.priority = 1;
-      for (const issue of list) {
-        try {
-          const range = rangeFor(view, issue.from, issue.to);
-          (issue.kind === 'grammar' ? grammar : style).add(range);
-        } catch {}
+      if (CSS.highlights && window.Highlight) {
+        const grammar = new Highlight();
+        const style = new Highlight();
+        grammar.priority = 2;
+        style.priority = 1;
+        for (const issue of list) {
+          try {
+            const range = rangeFor(view, issue.from, issue.to);
+            (issue.kind === 'grammar' ? grammar : style).add(range);
+          } catch {}
+        }
+        CSS.highlights.set('grammar', grammar);
+        CSS.highlights.set('plain-style', style);
       }
-      CSS.highlights.set('grammar', grammar);
-      CSS.highlights.set('plain-style', style);
+      paintInk(layer, view, [...marksFor(list), ...(flash.current || [])]);
     };
+    // Corrections get a rounded sky-blue glow for a moment, then it fades away.
+    const glow = (spans) => {
+      clearTimeout(flashTimer.current);
+      flash.current = spans.filter((s) => s.to > s.from)
+        .map((s) => ({ ...s, className: 'ink-correction' }));
+      paintInk(layer, view, flash.current);
+      flashTimer.current = setTimeout(() => {
+        flash.current = null;
+        if (alive) repaint();
+      }, 2400);
+    };
+    const dropFlash = () => {
+      clearTimeout(flashTimer.current);
+      flash.current = null;
+    };
+    function autoFix() {
+      if (!auto.current || view.composing) return false;
+      const { from, empty } = editor.state.selection;
+      if (!empty) return false;
+      const before = editor.state.doc.textBetween(Math.max(0, from - 2), from);
+      if (!/[\s.,;:!?)\]”’"']$/.test(before)) return false;
+      const issue = issues.current
+        .filter((i) => i.kind === 'grammar' && !i.remove && i.replacements.length === 1
+          && i.replacements[0] && AUTO_TITLES.has(i.title) && i.to <= from && from - i.to <= 2
+          && editor.state.doc.textBetween(i.from, i.to) === i.text)
+        .sort((a, b) => b.to - a.to)[0];
+      if (!issue) return false;
+      const value = issue.replacements[0];
+      hide();
+      dropFlash();
+      view.dispatch(view.state.tr.insertText(value, issue.from, issue.to).setMeta('grammarAuto', true));
+      glow([{ from: issue.from, to: issue.from + value.length }]);
+      return true;
+    }
     function scan() {
       if (!alive || editor.isDestroyed) return;
       const list = [];
@@ -118,6 +165,10 @@ export default function Grammar({ editor, enabled, edit, notice }) {
       issues.current = list;
       paint(list);
       setCount(list.length);
+      if (pendingAuto.current) {
+        pendingAuto.current = false;
+        if (autoFix()) return;
+      }
     }
     function open(issue, focus) {
       try {
@@ -152,7 +203,9 @@ export default function Grammar({ editor, enabled, edit, notice }) {
     function replace(issue, value) {
       if (editor.state.doc.textBetween(issue.from, issue.to) !== issue.text) { scan(); return hide(); }
       hide();
+      dropFlash();
       view.dispatch(editor.state.tr.insertText(value, issue.from, issue.to).scrollIntoView());
+      glow([{ from: issue.from, to: issue.from + value.length }]);
       editor.commands.focus();
     }
     function remove(issue) {
@@ -167,7 +220,9 @@ export default function Grammar({ editor, enabled, edit, notice }) {
         if (to < doc.content.size && doc.textBetween(to, to + 1) === ' ') to++;
       } else if (next === ' ') to++;
       hide();
+      dropFlash();
       view.dispatch(editor.state.tr.insertText('', from, to).scrollIntoView());
+      glow([{ from, to: Math.min(from + 1, editor.state.doc.content.size) }]);
       editor.commands.focus();
     }
     function ignore(issue) {
@@ -183,15 +238,19 @@ export default function Grammar({ editor, enabled, edit, notice }) {
         && i.replacements.length === 1 && i.replacements[0]);
       if (!safe.length) { notice('No grammar fixes to apply'); return; }
       const tr = editor.state.tr;
+      const done = [];
       let n = 0;
       for (const issue of [...safe].sort((a, b) => b.from - a.from)) {
         if (editor.state.doc.textBetween(issue.from, issue.to) !== issue.text) continue;
         tr.insertText(issue.replacements[0], issue.from, issue.to);
+        done.push({ from: issue.from, to: issue.from + issue.replacements[0].length });
         n++;
       }
       hide();
+      dropFlash();
       if (!n) { notice('No grammar fixes to apply'); return; }
       view.dispatch(tr);
+      glow(done);
       editor.commands.focus();
       notice(`Fixed ${n} grammar ${n === 1 ? 'issue' : 'issues'}`);
     }
@@ -201,15 +260,24 @@ export default function Grammar({ editor, enabled, edit, notice }) {
     removeIssue.current = remove;
     ignoreIssue.current = ignore;
 
-    const schedule = () => {
+    const schedule = (delay = 280) => {
       clearTimeout(timer);
-      timer = setTimeout(scan, 280);
+      timer = setTimeout(scan, delay);
+    };
+    const typed = (transaction) => {
+      const [step] = transaction.steps;
+      if (transaction.steps.length !== 1 || !step?.slice) return false;
+      const size = step.slice.content.size;
+      return size > 0 && size <= 24;
     };
     const transaction = ({ transaction }) => {
       if (transaction.docChanged) {
         hide();
         clear();
-        schedule();
+        dropFlash();
+        paintInk(layer, view, []);
+        if (typed(transaction) && !transaction.getMeta('grammarAuto')) pendingAuto.current = true;
+        schedule(pendingAuto.current ? 150 : 280);
       } else if (transaction.selectionSet) {
         cancelAnimationFrame(frame);
         frame = requestAnimationFrame(() => atCaret());
@@ -219,12 +287,30 @@ export default function Grammar({ editor, enabled, edit, notice }) {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => atCaret());
     };
+    function applyAtCaret() {
+      if (blocked() || panel.current?.contains(document.activeElement)) return false;
+      const { from, empty } = editor.state.selection;
+      if (!empty) return false;
+      const issue = issues.current.find((i) => i.from <= from && i.to >= from);
+      if (!issue) return false;
+      if (issue.replacements[0]) replace(issue, issue.replacements[0]);
+      else if (issue.remove) remove(issue);
+      else return false;
+      return true;
+    }
     function keys(event) {
       if (event.key === 'F8') {
         event.preventDefault();
         event.stopPropagation();
         reviewNext();
         return;
+      }
+      if (event.key === 'Tab' && !event.shiftKey && !event.metaKey && !event.ctrlKey && !event.altKey) {
+        if (applyAtCaret()) {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          return;
+        }
       }
       if (event.key === 'Escape' && openKey.current) {
         event.preventDefault();
@@ -235,14 +321,27 @@ export default function Grammar({ editor, enabled, edit, notice }) {
     const outside = (event) => {
       if (!panel.current?.contains(event.target)) hide();
     };
-    const scroll = () => hide();
-    const resize = () => hide();
+    const scroll = () => {
+      hide();
+      cancelAnimationFrame(scrollFrame);
+      scrollFrame = requestAnimationFrame(repaint);
+    };
+    const resize = () => {
+      hide();
+      repaint();
+    };
+    const autoToggle = (event) => {
+      const next = event.detail ?? (localStorage.getItem(autoKey) !== '0');
+      auto.current = next;
+      if (!next) pendingAuto.current = false;
+    };
 
     editor.on('transaction', transaction);
     document.addEventListener('keydown', keys, true);
     document.addEventListener('pointerdown', outside);
     document.addEventListener('review-writing', reviewNext);
     document.addEventListener('fix-writing', applyAll);
+    document.addEventListener('slop-grammar-auto', autoToggle);
     view.dom.addEventListener('click', click);
     paper?.addEventListener('scroll', scroll, true);
     window.addEventListener('resize', resize);
@@ -251,16 +350,22 @@ export default function Grammar({ editor, enabled, edit, notice }) {
     return () => {
       alive = false;
       clearTimeout(timer);
+      clearTimeout(flashTimer.current);
       cancelAnimationFrame(frame);
+      cancelAnimationFrame(scrollFrame);
       editor.off('transaction', transaction);
       document.removeEventListener('keydown', keys, true);
       document.removeEventListener('pointerdown', outside);
       document.removeEventListener('review-writing', reviewNext);
       document.removeEventListener('fix-writing', applyAll);
+      document.removeEventListener('slop-grammar-auto', autoToggle);
       view.dom.removeEventListener('click', click);
       paper?.removeEventListener('scroll', scroll, true);
       window.removeEventListener('resize', resize);
       clear();
+      paintInk(layer, view, []);
+      flash.current = null;
+      pendingAuto.current = false;
       review.current = null;
       fixAll.current = null;
       replaceIssue.current = null;
@@ -289,6 +394,7 @@ export default function Grammar({ editor, enabled, edit, notice }) {
         <Lightbulb />
         {enabled ? count : 'Off'}
       </button>
+      <div ref={ink} className="ink-layer" aria-hidden="true" />
       {menu && (
         <div
           ref={panel}
@@ -320,6 +426,9 @@ export default function Grammar({ editor, enabled, edit, notice }) {
             )}
             <button type="button" onClick={() => ignoreIssue.current?.(menu.issue)}>Ignore</button>
           </div>
+          {(menu.issue.replacements[0] || (menu.issue.remove && !menu.issue.replacements.length)) && (
+            <p className="writing-tab"><kbd>Tab</kbd> {menu.issue.replacements[0] ? 'applies the first fix' : 'removes it'}</p>
+          )}
           {issues.current.length > 1 && (
             <div className="writing-foot">
               <button type="button" onClick={() => review.current?.()}>Next issue</button>

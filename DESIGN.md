@@ -1,4 +1,4 @@
-# Slop Sans
+# Proofline
 
 [Try the offline editor](dist/index.html) · [Inspect the evaluation](eval/report.html)
 
@@ -17,7 +17,7 @@ Open index.html in Chrome and select Tech for a longer example. The TTF is insta
 
 ## Evidence
 
-At a 1% human false-positive budget, Slop Sans caught 443 of 485 machine continuations on the filtered reserve against 164 for EcoGPT. On the six development sources the difference from EcoGPT was 1.8 percentage points with a paired 95% interval from −11.1 to +8.4 points. The editor’s fixed cutoff caught 423 of 485 and flagged three human passages on the reserve.
+At a 1% human false-positive budget, Proofline caught 443 of 485 machine continuations on the filtered reserve against 164 for EcoGPT. On the six development sources the difference from EcoGPT was 1.8 percentage points with a paired 95% interval from −11.1 to +8.4 points. The editor’s fixed cutoff caught 423 of 485 and flagged three human passages on the reserve.
 
 The [report](eval/report.html) compares 1,850 human and 1,850 machine-written passages. The reference score is one minus the human origin probability. For the 1% comparison, the evaluator sets a separate cutoff for each model on the same human examples, with ties excluded. Each row is recalibrated, including the pooled row. These cutoffs measure ranking at a fixed false-positive budget. They differ from the editor’s fixed cutoff, which was set on development data. The historical counts in [score.json](eval/score.json) use the ss01 cutoff and 0.5 for EcoGPT. Five pairs were dropped from both sides because a normalized scientific text repeated training or calibration data. Two short abstracts were scored directly below the UI length minimum.
 
@@ -53,10 +53,10 @@ mkdir -p .cache
 python build.py
 python eval/browser.py
 python eval/typography.py
-python eval/typography.py dist/SlopSans.woff2
+python eval/typography.py dist/ProoflineSans.woff2
 for setname in blind validation final release unseen extra
 do
-  python eval/check.py dist/SlopSans.ttf --"$setname"
+  python eval/check.py dist/ProoflineSans.ttf --"$setname"
 done
 ```
 

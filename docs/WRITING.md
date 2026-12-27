@@ -1,6 +1,6 @@
 # Autofill, grammar and plain-language review
 
-Slop Sans includes a local writing assistant for text drafts. It runs in the browser and in the Windows app. These writing tools do not send your draft to a server.
+Proofline includes a local writing assistant for text drafts. It runs in the browser and in the Windows app. These writing tools do not send your draft to a server.
 
 ## Autofill
 
@@ -13,13 +13,17 @@ Pause after a few words and a grey suggestion appears at the caret. The suggesti
 | `Esc` | Reject the suggestion. |
 | Click away, scroll, or leave the editor | The suggestion disappears. |
 
-Suggestions are skipped when they appear on the Slop Sans cliché list. The model also refuses to finish a word with a known cliché. Turn autofill on or off with the command palette: open `/` at the start of a line, or press `Ctrl`/`Cmd` + `/`, then choose **Turn off autofill** or **Turn on autofill**.
+Suggestions are skipped when they appear on the Proofline cliché list. The model also refuses to finish a word with a known cliché. Turn autofill on or off with the command palette: open `/` at the start of a line, or press `Ctrl`/`Cmd` + `/`, then choose **Turn off autofill** or **Turn on autofill**.
 
 Autofill is off on touch-first devices and is not shown in LaTeX source mode. It only suggests at the end of a text block, after at least two characters, and it stops at a completed sentence.
 
 ## Grammar and plain-language review
 
 The lightbulb in the footer shows how many writing issues the open text draft contains. Press `F8` or click the lightbulb to open the review card.
+
+Grammar and style issues are marked inline with a rounded, soft-coloured highlight, so you can fix them without leaving your sentence. Put the caret inside the marked text and press `Tab` to apply the first suggestion. On a misspelled word, `Tab` accepts the top spelling suggestion.
+
+Clear grammar mistakes also fix themselves as you type: `a` / `an`, contractions, repeated words, subject–verb agreement, “could of”, `then` / `than`, spacing and common phrases. A correction glows sky blue for a moment, then fades. Turn this off in the command palette with **Turn off grammar autofix**.
 
 The card explains the issue in plain language and offers:
 
@@ -37,7 +41,7 @@ The checker covers common student-writing problems:
 - wordy phrases and plain-language alternatives;
 - AI clichés and stock phrases.
 
-Grammar and style issues are underlined in the draft. Spelling is separate: press `F7` or use the spelling chip in the footer.
+Grammar and style issues are underlined in the draft. Spelling is separate: press `F7` or use the spelling chip in the footer. To apply a suggestion by hand, put the caret on the marked word and press `Tab`.
 
 To turn the proofreader off, open the command palette and choose **Plain-language check**.
 

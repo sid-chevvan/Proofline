@@ -40,6 +40,41 @@
   text-underline-offset: 3px;
 }
 
+/* Rounded inline marks. CSS custom highlights cannot round corners, so a fixed
+   overlay draws soft pills over flagged text. Corrections glow sky blue, then fade. */
+.ink-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 19;
+  pointer-events: none;
+  overflow: hidden;
+}
+.ink-box {
+  position: fixed;
+  border-radius: 6px;
+}
+.ink-grammar {
+  background: color-mix(in srgb, #e0505f 24%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #e0505f 20%, transparent);
+}
+.ink-style {
+  background: color-mix(in srgb, #d19a24 22%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #d19a24 18%, transparent);
+}
+.ink-slop {
+  background: color-mix(in srgb, #c98a20 22%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #c98a20 18%, transparent);
+}
+.ink-correction {
+  background: color-mix(in srgb, #38bdf8 42%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #38bdf8 62%, transparent);
+  animation: ink-fade 2400ms ease-out forwards;
+}
+@keyframes ink-fade {
+  0%, 62% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
 .workspace .writer .proof-status { color: var(--muted); gap: 5px; padding: 0 6px; font-variant-numeric: tabular-nums; }
 .workspace .writer .proof-status svg { width: 16px; height: 16px; }
 
@@ -81,6 +116,20 @@
   line-height: 1.45;
   color: var(--ink);
 }
+.writer .writing-menu .writing-tab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 9px 2px 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.writer .writing-menu .writing-tab kbd {
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  font: 11px system-ui;
+  padding: 1px 4px;
+}
 .writer .writing-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .writer .writing-actions button {
   min-height: 30px;
@@ -118,11 +167,12 @@
 @media (prefers-reduced-motion: reduce) {
   .autofill-ghost { animation: none; }
   .writer .writing-menu { animation: none; }
+  .ink-correction { animation: none; }
 }
 @media (max-width: 520px) {
   .writer .writing-menu { width: min(300px, 94vw); }
 }
 @media print {
-  .autofill-ghost, .writer .writing-menu { display: none !important; }
+  .autofill-ghost, .writer .writing-menu, .ink-layer { display: none !important; }
   ::highlight(grammar), ::highlight(plain-style) { text-decoration: none; }
 }

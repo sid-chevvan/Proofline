@@ -1,26 +1,26 @@
-; Builds the Slop Sans setup program. Run from the release workflow:
-;   ISCC /DAppVersion=0.0.1 /DSourceDir=<folder with Slop Sans.exe, DLLs and editor\> desktop\installer.iss
+; Builds the Proofline setup program. Run from the release workflow:
+;   ISCC /DAppVersion=0.0.1 /DSourceDir=<folder with Proofline.exe, DLLs and editor\> desktop\installer.iss
 #ifndef AppVersion
   #define AppVersion "0.0.0"
 #endif
 #ifndef SourceDir
-  #define SourceDir "..\SlopSans"
+  #define SourceDir "..\Proofline"
 #endif
 
 [Setup]
-AppId={{6F0B3E52-4C1A-4D8E-9B77-5A1E0C2D9A41}
-AppName=Slop Sans
+AppId={{72AEF134-DC36-448A-BCFE-B1E5335448DF}
+AppName=Proofline
 AppVersion={#AppVersion}
-AppPublisher=Slop Sans contributors
-AppPublisherURL=https://github.com/sid-chevvan/slopsans
-DefaultDirName={localappdata}\Programs\Slop Sans
-DefaultGroupName=Slop Sans
+AppPublisher=IEXDevs
+AppPublisherURL=https://iexdevs.com
+DefaultDirName={localappdata}\Programs\Proofline
+DefaultGroupName=Proofline
 PrivilegesRequired=lowest
 DisableProgramGroupPage=yes
 LicenseFile=..\LICENSE
-OutputBaseFilename=SlopSans-Setup-v{#AppVersion}
-SetupIconFile=Slop.ico
-UninstallDisplayIcon={app}\Slop Sans.exe
+OutputBaseFilename=Proofline-Setup-v{#AppVersion}
+SetupIconFile=Proofline.ico
+UninstallDisplayIcon={app}\Proofline.exe
 Compression=lzma2/max
 SolidCompression=yes
 ArchitecturesAllowed=x64compatible
@@ -36,8 +36,8 @@ Name: "desktopicon"; Description: "Create a &desktop shortcut"; GroupDescription
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
 
 [Icons]
-Name: "{autoprograms}\Slop Sans"; Filename: "{app}\Slop Sans.exe"
-Name: "{autodesktop}\Slop Sans"; Filename: "{app}\Slop Sans.exe"; Tasks: desktopicon
+Name: "{autoprograms}\Proofline"; Filename: "{app}\Proofline.exe"
+Name: "{autodesktop}\Proofline"; Filename: "{app}\Proofline.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\Slop Sans.exe"; Description: "Open Slop Sans"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\Proofline.exe"; Description: "Open Proofline"; Flags: nowait postinstall skipifsilent

@@ -54,12 +54,12 @@ def set_names(font):
     names = font["name"]
     names.names = [n for n in names.names if n.nameID in (0, 13, 14)]
     for i, value in {
-        1: "Slop Sans",
+        1: "Proofline Sans",
         2: "Regular",
-        3: "Slop Sans Regular 3.100",
-        4: "Slop Sans Regular",
+        3: "Proofline Sans Regular 3.100",
+        4: "Proofline Sans Regular",
         5: "Version 3.100",
-        6: "SlopSans-Regular",
+        6: "ProoflineSans-Regular",
         10: "Passage scorer distilled from DualDet-v3-9B by EcoGPT https://ecogpt.com https://huggingface.co/ecogpt/dualdet-v3-9b",
     }.items():
         names.setName(value, i, 3, 1, 0x409)
@@ -303,9 +303,9 @@ def main():
             rf"{key}Cutoff = -?\d+", f"{key}Cutoff = {params['threshold']}", html
         )
     demo.write_text(html)
-    font.save(out / "SlopSans.ttf")
+    font.save(out / "ProoflineSans.ttf")
     font.flavor = "woff2"
-    font.save(out / "SlopSans.woff2")
+    font.save(out / "ProoflineSans.woff2")
     shutil.copy(source / "Inter-OFL.txt", out / "OFL.txt")
 
 

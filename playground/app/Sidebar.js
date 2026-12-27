@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { askConfirm } from './Problem';
 import {
   Monitor, Check, ChevronRight, Ellipsis, FileCode2, FileText, FileUp, Folder, FolderPlus,
-  Palette, PanelLeft, Plus, ChevronDown, FolderOpen, Search, SquarePen, Trash2, X, Pin, PinOff, History,
+  Palette, PanelLeft, Plus, ChevronDown, FolderOpen, Search, SquarePen, Trash2, X, Pin, PinOff, History, BookOpen,
 } from './Icons';
 
 const colors = { Blue: '#4775da', Plum: '#9966bd', Rose: '#cd5177', Amber: '#c48316', Green: '#36865e', Teal: '#24868c' };
@@ -181,7 +181,7 @@ export default function Sidebar({ files: disk, openDisk, docs, visible, toggle, 
         if (e.key === 'Delete' && (picked.length || id)) { e.preventDefault(); trash(picked.length ? picked : [id]); }
       }}>
         <header>
-          <h1><span>Slop</span> Sans</h1>
+          <h1><span>Proof</span>line</h1>
           <Icon name="Close sidebar" onClick={toggle}><PanelLeft /></Icon>
         </header>
         <nav>
@@ -253,6 +253,9 @@ export default function Sidebar({ files: disk, openDisk, docs, visible, toggle, 
         <button className="appearance"  onClick={() => setModal({ type: 'theme' })}>
           <Palette />Appearance<span>{theme}</span>
         </button>
+        <button className="appearance about" onClick={() => setModal({ type: 'about' })}>
+          <BookOpen />About<span>IEXDevs</span>
+        </button>
       </aside>
       {menu && (
         <div className="ctx" role="menu" style={{ left: Math.min(menu.x, innerWidth - 190), top: Math.min(menu.y, innerHeight - 150) }}
@@ -310,6 +313,19 @@ export default function Sidebar({ files: disk, openDisk, docs, visible, toggle, 
               {name==='System' ? <Monitor/> : <i className="sample" data-theme={name} />}<span>{name}</span>{theme === name && <Check />}
             </button>
           ))}
+        </Dialog>
+      )}
+      {modal?.type === 'about' && (
+        <Dialog title="About Proofline" close={close}>
+          <div className="about-copy">
+            <p><strong>Proofline</strong> is a local, AI-free writing app by{' '}
+              <a href="https://iexdevs.com" target="_blank" rel="noreferrer">IEXDevs</a>.</p>
+            <p>It began with the Slop Sans code and font by{' '}
+              <a href="https://github.com/context-dot-dev/slopsans" target="_blank" rel="noreferrer">Context.dev</a>.
+              We kept what worked and improved the editor, autofill, proofreader, LaTeX tools and desktop app.
+              Thank you to the original authors.</p>
+            <p>Everything you write stays on your device.</p>
+          </div>
         </Dialog>
       )}
     </>

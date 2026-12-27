@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { SpellCheck } from './Icons';
+import { paintInk } from './ink';
 
 const wordsKey = 'slop.dictionary';
 const highlight = 'misspelling';
-const excluded = new Set(['slop','slopsans','latex','tex','katex','markdown','chatgpt']);
+const excluded = new Set(['proofline','latex','tex','katex','markdown','chatgpt']);
 const keyFor = (word) => word.toLowerCase().replaceAll('’',"'");
 
 // All offsets are ProseMirror positions. Join adjacent marks within one paragraph.
@@ -45,6 +46,7 @@ export default function Spelling({ editor, enabled, edit, notice }) {
   const [menu, setMenu] = useState(null);
   const panel = useRef(null);
   const api = useRef(null);
+  const flashLayer = useRef(null);
   useEffect(() => {
     // Geist Auto shows corrected spellings on screen only; the saved text is unchanged.
     try { document.querySelector('.workspace')?.toggleAttribute('data-autofont', localStorage.getItem('slop.autofont') === '1'); } catch {}
@@ -55,11 +57,12 @@ export default function Spelling({ editor, enabled, edit, notice }) {
       editor.view.dom.spellcheck = true;
       return () => {editor.view.dom.spellcheck = false;};
     }
-    let timer, frame, revision = 0, request = 0, matches = [], current, suggestion, all, pendingNext = false;
+    let timer, frame, revision = 0, request = 0, matches = [], current, suggestion, all, pendingNext = false, tabAccept = false;
     const worker = new Worker(new URL('./spelling.worker.js', import.meta.url));
     const { view } = editor;
     const dom = view.dom;
     const paper = dom.closest('.paper');
+    const inkLayer = flashLayer.current;
     const known = new Set(excluded);
     const personal = new Set();
     try {
@@ -71,6 +74,7 @@ export default function Spelling({ editor, enabled, edit, notice }) {
     function hide() {
       request++;
       current = suggestion = null;
+      tabAccept = false;
       setMenu(null);
     }
     function show(index, explicit) {
@@ -126,6 +130,9 @@ export default function Spelling({ editor, enabled, edit, notice }) {
       }
       hide();
       revision++;
+      clearTimeout(fadeTimer);
+      flashSpans = [];
+      paintInk(inkLayer, view, []);
       // Keep unrelated underlines steady as text moves around them.
       if (matches.length) {
         matches = matches.map(m => ({word:m.word, from:transaction.mapping.map(m.from,1),
@@ -161,16 +168,21 @@ export default function Spelling({ editor, enabled, edit, notice }) {
         const style = rect.bottom+142 < innerHeight ? {left,top:rect.bottom+7} : {left,bottom:innerHeight-rect.top+7};
         suggestion = {style,word:current.word,choices:data.suggestions,index:0};
         setMenu(suggestion);
+        if (tabAccept) { tabAccept = false; accept(0); }
       }
     };
-    // Corrected words get a soft blue highlight for about 3 seconds, then it's gone.
+    // Corrected words get a rounded sky-blue glow for a moment, then it's gone.
     let fadeTimer;
+    let flashSpans = [];
+    const drawFlash = () => paintInk(inkLayer, view, flashSpans.map((s) => ({ ...s, className: 'ink-correction' })));
     function flash(spans) {
       clearTimeout(fadeTimer);
-      const ranges = new Highlight();
-      for (const s of spans) ranges.add(rangeFor(view, s));
-      CSS.highlights.set('corrected', ranges);
-      fadeTimer = setTimeout(() => CSS.highlights.delete('corrected'), 3000);
+      flashSpans = spans.filter((s) => s.to > s.from);
+      drawFlash();
+      fadeTimer = setTimeout(() => {
+        flashSpans = [];
+        paintInk(inkLayer, view, []);
+      }, 2400);
     }
     function accept(i) {
       if (!suggestion?.choices[i] || !current) return;
@@ -252,9 +264,22 @@ export default function Spelling({ editor, enabled, edit, notice }) {
       if (e.key === 'F7') {
         e.preventDefault(); e.stopPropagation(); next.current(); return;
       }
+      if (e.key === 'Tab') {
+        if (document.querySelector('.writing-menu')) return;
+        if (suggestion?.choices.length) { accept(suggestion.index); }
+        else {
+          const {from,empty} = editor.state.selection;
+          const i = empty ? matches.findIndex(m => m.from <= from && m.to >= from) : -1;
+          if (i < 0) return;
+          tabAccept = true;
+          show(i,false);
+        }
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        return;
+      }
       if (!suggestion) return;
       if (e.key === 'Escape') hide();
-      else if (e.key === 'Tab' && suggestion.choices.length) accept(suggestion.index);
       else if (['ArrowUp','ArrowDown'].includes(e.key) && suggestion.choices.length > 1) {
         const n = suggestion.choices.length;
         suggestion = {...suggestion,index:(suggestion.index+(e.key==='ArrowDown'?1:n-1))%n};
@@ -270,25 +295,29 @@ export default function Spelling({ editor, enabled, edit, notice }) {
     function outside(e) {
       if (!panel.current?.contains(e.target)) hide();
     }
+    const scroll = () => { hide(); drawFlash(); };
+    const resize = () => { hide(); drawFlash(); };
     document.addEventListener('keydown',key,true);
     document.addEventListener('pointerdown',outside);
     dom.addEventListener('click',click);
-    paper.addEventListener('scroll',hide);
-    window.addEventListener('resize',hide);
+    paper.addEventListener('scroll',scroll);
+    window.addEventListener('resize',resize);
     editor.on('transaction',changed);
     scan();
     return () => {
       clearTimeout(timer);
       cancelAnimationFrame(frame);
+      clearTimeout(fadeTimer);
       worker.terminate();
       document.removeEventListener('keydown',key,true);
       document.removeEventListener('pointerdown',outside);
       dom.removeEventListener('click',click);
       dom.removeEventListener('fix-typos',fixAll);
-      paper.removeEventListener('scroll',hide);
-      window.removeEventListener('resize',hide);
+      paper.removeEventListener('scroll',scroll);
+      window.removeEventListener('resize',resize);
       editor.off('transaction',changed);
-      CSS.highlights.delete(highlight); CSS.highlights.delete('corrected'); clearTimeout(fadeTimer);
+      CSS.highlights.delete(highlight);
+      paintInk(inkLayer, view, []);
       delete dom.slopSpell;
       api.current = null;
       next.current = null;
@@ -303,6 +332,7 @@ export default function Spelling({ editor, enabled, edit, notice }) {
       onClick={() => enabled ? next.current?.() : edit({spell:true})}>
       <SpellCheck/>{enabled ? count : 'Off'}
     </button>
+    <div ref={flashLayer} className="ink-layer" aria-hidden="true" />
     {menu && <div ref={panel} role="group" aria-label="Spelling suggestions" className="spelling-menu"
       style={menu.style} onMouseDown={e=>e.preventDefault()}>
       <div aria-live="polite">
