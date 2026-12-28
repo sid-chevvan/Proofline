@@ -8,16 +8,16 @@ using System.Threading.Tasks;
 using System.Runtime.InteropServices;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
-[assembly:System.Reflection.AssemblyTitle("Slop Sans")]
-[assembly:System.Reflection.AssemblyProduct("Slop Sans Desktop")]
+[assembly:System.Reflection.AssemblyTitle("Proofline")]
+[assembly:System.Reflection.AssemblyProduct("Proofline Desktop")]
 [assembly:System.Reflection.AssemblyVersion("1.0.0.0")]
 
 sealed partial class Writer : Form {
-    const string Host="slopsans.example";
-    const string Home="https://slopsans.example/index.html";
+    const string Host="proofline.example";
+    const string Home="https://proofline.example/index.html";
     readonly WebView2 view=new WebView2();
     static readonly string root=AppDomain.CurrentDomain.BaseDirectory;
-    string profile=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SlopSans","Drafts");
+    string profile=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Proofline","Drafts");
     bool allowClose, closing;
     [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr window,int attribute,ref int value,int size);
     static bool SystemDark(){
@@ -50,7 +50,7 @@ sealed partial class Writer : Form {
     [STAThread] static void Main(){
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
-        bool first; using(var mutex=new Mutex(true,@"Local\SlopSansDesktop."+Application.ProductVersion+Path.GetFileNameWithoutExtension(Application.ExecutablePath),out first)){
+        bool first; using(var mutex=new Mutex(true,@"Local\ProoflineDesktop."+Application.ProductVersion+Path.GetFileNameWithoutExtension(Application.ExecutablePath),out first)){
             var current=Process.GetCurrentProcess();
             if(!first) foreach(var proc in Process.GetProcessesByName(current.ProcessName)){
                 if(proc.Id==current.Id || proc.SessionId!=current.SessionId) continue;
@@ -64,7 +64,7 @@ sealed partial class Writer : Form {
         }
     }
     Writer(){
-        Text="Slop Sans"; Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+        Text="Proofline"; Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         BackColor=SystemDark()?Color.FromArgb(27,28,31):Color.White;
         view.DefaultBackgroundColor=BackColor;
         StartPosition=FormStartPosition.CenterScreen;
@@ -89,7 +89,7 @@ sealed partial class Writer : Form {
                 await Task.Delay(80);
             }
             var status=await view.CoreWebView2.ExecuteScriptAsync("!!(window.slopPending || window.slopWriteError || window.slopDraftError)");
-            if(status=="true" && MessageBox.Show(this,"Your latest changes may be unsaved. Close anyway?","Slop Sans",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes) return;
+            if(status=="true" && MessageBox.Show(this,"Your latest changes may be unsaved. Close anyway?","Proofline",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes) return;
         } catch {}
         finally {closing=false;}
         allowClose=true; BeginInvoke(new Action(Close));
@@ -125,7 +125,7 @@ sealed partial class Writer : Form {
             };
             core.WebMessageReceived+=Files;
             FormClosed+=(s,a)=>{try{acpStop();}catch{}};
-            await core.AddScriptToExecuteOnDocumentCreatedAsync("if (location.href === 'https://slopsans.example/index.html') window.slopDesktop=true;");
+            await core.AddScriptToExecuteOnDocumentCreatedAsync("if (location.href === 'https://proofline.example/index.html') window.slopDesktop=true;");
             core.SetVirtualHostNameToFolderMapping(Host,Path.Combine(root,"editor"),CoreWebView2HostResourceAccessKind.Deny);
             core.AddWebResourceRequestedFilter("*",CoreWebView2WebResourceContext.All,CoreWebView2WebResourceRequestSourceKinds.All);
             core.WebResourceRequested+=(s,a)=>{
@@ -145,10 +145,10 @@ sealed partial class Writer : Form {
                 }
             };
             core.DownloadStarting+=Save;
-            core.DocumentTitleChanged+=(s,a)=>{Text=String.IsNullOrEmpty(core.DocumentTitle)?"Slop Sans":core.DocumentTitle;};
+            core.DocumentTitleChanged+=(s,a)=>{Text=String.IsNullOrEmpty(core.DocumentTitle)?"Proofline":core.DocumentTitle;};
             core.NavigationCompleted+=async (s,a)=>{
                 if(a.IsSuccess && core.Source.Contains("/benchmarks/"))
-                    await core.ExecuteScriptAsync("let link=document.createElement('a');link.href='/index.html';link.textContent='← Back to Slop Sans';document.body.prepend(link);");
+                    await core.ExecuteScriptAsync("let link=document.createElement('a');link.href='/index.html';link.textContent='← Back to Proofline';document.body.prepend(link);");
             };
             view.ZoomFactor=1.25;
             core.Navigate(Home);
@@ -161,7 +161,7 @@ sealed partial class Writer : Form {
 #if TEST
             Log(ex.ToString());
 #else
-            if(!IsDisposed) MessageBox.Show(this,ex.Message,"Slop Sans couldn't start",MessageBoxButtons.OK,MessageBoxIcon.Error);
+            if(!IsDisposed) MessageBox.Show(this,ex.Message,"Proofline couldn't start",MessageBoxButtons.OK,MessageBoxIcon.Error);
 #endif
             allowClose=true;Close();
         }

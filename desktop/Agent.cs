@@ -67,7 +67,7 @@ sealed partial class Writer {
         int diff=0; for(int i=0;i<a.Length;i++) diff|=a[i]^b[i]; return diff==0;
     }
     const string agentTools=@"[
-{""name"":""list_drafts"",""description"":""List every draft in Slop Sans with its id, title, last-saved time and whether it is the open one."",""inputSchema"":{""type"":""object"",""properties"":{}}},
+{""name"":""list_drafts"",""description"":""List every draft in Proofline with its id, title, last-saved time and whether it is the open one."",""inputSchema"":{""type"":""object"",""properties"":{}}},
 {""name"":""read_draft"",""description"":""Read a draft as Markdown. Omit id for the draft that is open in the app."",""inputSchema"":{""type"":""object"",""properties"":{""id"":{""type"":""string""}}}},
 {""name"":""create_draft"",""description"":""Create a new draft from Markdown and open it."",""inputSchema"":{""type"":""object"",""properties"":{""title"":{""type"":""string""},""markdown"":{""type"":""string""}},""required"":[""markdown""]}},
 {""name"":""write_draft"",""description"":""Replace the whole content of a draft with Markdown. Omit id for the open draft."",""inputSchema"":{""type"":""object"",""properties"":{""id"":{""type"":""string""},""markdown"":{""type"":""string""}},""required"":[""markdown""]}},
@@ -79,8 +79,8 @@ sealed partial class Writer {
         var done=new TaskCompletionSource<string>();
         BeginInvoke(new Action(async()=>{
             try{
-                if(view.IsDisposed||view.CoreWebView2==null||view.CoreWebView2.Source!=Home){ done.SetResult("{\"error\":\"Slop Sans isn't showing the editor right now.\"}"); return; }
-                string js="(()=>{try{return JSON.stringify(window.slopAgent?window.slopAgent.run("+json.Serialize(name)+","+json.Serialize(args??new Dictionary<string,object>())+"):{error:'Slop Sans is still loading.'})}catch(e){return JSON.stringify({error:String(e&&e.message||e)})}})()";
+                if(view.IsDisposed||view.CoreWebView2==null||view.CoreWebView2.Source!=Home){ done.SetResult("{\"error\":\"Proofline isn't showing the editor right now.\"}"); return; }
+                string js="(()=>{try{return JSON.stringify(window.slopAgent?window.slopAgent.run("+json.Serialize(name)+","+json.Serialize(args??new Dictionary<string,object>())+"):{error:'Proofline is still loading.'})}catch(e){return JSON.stringify({error:String(e&&e.message||e)})}})()";
                 var raw=await view.CoreWebView2.ExecuteScriptAsync(js);
                 done.SetResult(json.Deserialize<string>(raw));
             }catch(Exception ex){ done.SetResult(json.Serialize(new Dictionary<string,object>{{"error",ex.Message}})); }
@@ -124,8 +124,8 @@ sealed partial class Writer {
                 return ok(new Dictionary<string,object>{
                     {"protocolVersion",Array.IndexOf(known,wanted)>=0?wanted:known[0]},
                     {"capabilities",new Dictionary<string,object>{{"tools",new Dictionary<string,object>()}}},
-                    {"serverInfo",new Dictionary<string,object>{{"name","slopsans"},{"version","1.0"}}},
-                    {"instructions","Slop Sans is the user's writing app. Drafts are Markdown. Edits appear live in the open window, so prefer replace_in_draft or append_to_draft for small changes."}});
+                    {"serverInfo",new Dictionary<string,object>{{"name","proofline"},{"version","1.0"}}},
+                    {"instructions","Proofline is the user's writing app. Drafts are Markdown. Edits appear live in the open window, so prefer replace_in_draft or append_to_draft for small changes."}});
             }
             case "ping": return ok(new Dictionary<string,object>());
             case "tools/list": return ok(new Dictionary<string,object>{{"tools",json.DeserializeObject(agentTools)}});

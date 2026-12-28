@@ -56,7 +56,7 @@ def reserve():
 
 
 def verify_batch(docs):
-    font = hb.Font(hb.Face(Path("dist/SlopSans.ttf").read_bytes()))
+    font = hb.Font(hb.Face(Path("dist/Proofline.ttf").read_bytes()))
     native = [
         render(font, clean(s), True, "ss03") - render(font, clean(s), False)
         for s in docs

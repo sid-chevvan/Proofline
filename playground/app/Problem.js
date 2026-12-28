@@ -102,14 +102,14 @@ function AskDialog() {
 export function humanize(raw, fallbackTitle = 'Something went wrong') {
   const text = String(raw?.message || raw || '').trim();
   const rules = [
-    [/quota|storage (?:is )?unavailable|storage failed|couldn.t store files|can.t load local drafts|app.s storage/i, 'Your browser storage is full or blocked', 'Slop Sans couldn’t save to its local storage. Export your work (Export ▸ Markdown or TeX source) so nothing is lost, then free up space or check that storage isn’t blocked.'],
+    [/quota|storage (?:is )?unavailable|storage failed|couldn.t store files|can.t load local drafts|app.s storage/i, 'Your browser storage is full or blocked', 'Proofline couldn’t save to its local storage. Export your work (Export ▸ Markdown or TeX source) so nothing is lost, then free up space or check that storage isn’t blocked.'],
     [/timed out/i, 'The TeX compile took too long', 'It ran for more than 90 seconds and was stopped. Try a smaller document, or remove large images or heavy TikZ pictures.'],
     [/couldn.t load the local tex compiler|busytex|compile\.js/i, 'No TeX compiler in this build', 'Real PDF compiling needs the offline TeX engine, which isn’t installed here. Use Export ▸ “PDF (page preview)” instead, or export the LaTeX project (.zip) and compile it elsewhere.'],
     [/compilation failed|latex error|undefined control/i, 'The document didn’t compile', text],
-    [/clipboard/i, 'Clipboard not available', 'Slop Sans isn’t allowed to use the clipboard here. Use Ctrl+C and Ctrl+V on the keyboard instead.'],
+    [/clipboard/i, 'Clipboard not available', 'Proofline isn’t allowed to use the clipboard here. Use Ctrl+C and Ctrl+V on the keyboard instead.'],
     [/permission|denied|eacces|access is denied/i, 'No permission to do that', 'Windows blocked this action. Check that the file or folder isn’t read-only or open in another program, then try again.'],
-    [/failed to fetch|networkerror|load failed|chunk/i, 'A part of the app couldn’t be loaded', 'Slop Sans works offline, so this usually means the app files changed. Close and reopen Slop Sans, and your drafts will still be there.'],
-    [/invalid slop sans page|json|unexpected token/i, 'This file can’t be read', 'The file looks damaged or isn’t a text document Slop Sans understands. It opens .md, .txt and .tex files.'],
+    [/failed to fetch|networkerror|load failed|chunk/i, 'A part of the app couldn’t be loaded', 'Proofline works offline, so this usually means the app files changed. Close and reopen Proofline, and your drafts will still be there.'],
+    [/invalid slop sans page|json|unexpected token/i, 'This file can’t be read', 'The file looks damaged or isn’t a text document Proofline understands. It opens .md, .txt and .tex files.'],
     [/changed in another tab/i, 'This draft changed elsewhere', 'It was edited in another window. Reload this one before deleting so you don’t lose those changes.'],
   ];
   for (const [re, title, message] of rules) if (re.test(text)) return { title, message };

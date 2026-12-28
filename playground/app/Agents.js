@@ -28,8 +28,8 @@ export default function Agents() {
   }
   const header = state?.url ? `Authorization: Bearer ${state.token}` : '';
   const snippets = state?.enabled ? [
-    ['Claude Code', `claude mcp add --transport http slopsans ${state.url} --header "${header}"`],
-    ['Codex and other apps (JSON)', JSON.stringify({ mcpServers: { slopsans: { type: 'http', url: state.url, headers: { Authorization: `Bearer ${state.token}` } } } }, null, 2)],
+    ['Claude Code', `claude mcp add --transport http proofline ${state.url} --header "${header}"`],
+    ['Codex and other apps (JSON)', JSON.stringify({ mcpServers: { proofline: { type: 'http', url: state.url, headers: { Authorization: `Bearer ${state.token}` } } } }, null, 2)],
     ['Apps that only run local commands', `npx mcp-remote ${state.url} --header "${header}"`],
   ] : [];
   function copy(name, text) {
@@ -41,9 +41,9 @@ export default function Agents() {
       onClick={(e) => { if (e.target === dialog.current) close(); }}>
       <div>
         <header><h2>AI agents</h2><button className="icon" onClick={close} aria-label="Close"><X /></button></header>
-        {!desktop && <p>Agent access runs inside the Slop Sans desktop app.</p>}
+        {!desktop && <p>Agent access runs inside the Proofline desktop app.</p>}
         {desktop && <>
-          <p>Let tools like Claude Code or Codex list, read and edit your drafts while Slop Sans is open. It only listens on this computer and needs the private key below.</p>
+          <p>Let tools like Claude Code or Codex list, read and edit your drafts while Proofline is open. It only listens on this computer and needs the private key below.</p>
           <label className="agent-switch">
             <span>Allow agents to connect</span>
             <button role="switch" aria-checked={!!state?.enabled} onClick={toggle}><i aria-hidden="true" /></button>

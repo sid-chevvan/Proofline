@@ -303,7 +303,7 @@ export function findIssues(text, slop) {
       if (!phrase) continue;
       issues.push({
         from: match.from, to: match.to, kind: 'slop', title: 'AI cliché',
-        message: `“${phrase}” is on the Slop Sans cliché list. Try your own wording.`,
+        message: `“${phrase}” is on the Proofline cliché list. Try your own wording.`,
         replacements: [], remove: true, text: text.slice(match.from, match.to),
       });
     }

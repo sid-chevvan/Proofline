@@ -96,7 +96,7 @@ def export(path):
     result = op("Sigmoid", linear(pooled, "classifier"))
     graph = h.make_graph(
         nodes,
-        "SlopSansMiniLM",
+        "ProoflineMiniLM",
         [h.make_tensor_value_info("ids", T.INT64, ["sequence"])],
         [h.make_tensor_value_info(result, T.FLOAT, [1, 1])],
         tensors,

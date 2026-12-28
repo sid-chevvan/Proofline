@@ -7,7 +7,7 @@
     "auc": 0.6242,
     "recall_at_1pct": 0.166
   },
-  "SlopSans": {
+  "Proofline": {
     "human_flags": 49,
     "ai_flags": 246,
     "auc": 0.7107,

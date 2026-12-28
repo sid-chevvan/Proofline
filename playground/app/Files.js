@@ -52,7 +52,7 @@ async function browser(op, data) {
   }
   if (op === 'folder' || op === 'default') {
     let handle = await window.showDirectoryPicker({mode:'readwrite',startIn:'documents'});
-    if (op === 'default') handle = await handle.getDirectoryHandle('SlopSans',{create:true});
+    if (op === 'default') handle = await handle.getDirectoryHandle('Proofline',{create:true});
     await record('home',{id:'home',handle});
     return handle.name;
   }
@@ -91,7 +91,7 @@ async function browser(op, data) {
   await writable(entry.handle);
   const before=await entry.handle.getFile();
   if (before.size!==entry.size || (entry.modified && before.lastModified!==entry.modified)) {
-    throw new Error('File changed outside Slop Sans. Save a copy or reopen it.');
+    throw new Error('File changed outside Proofline. Save a copy or reopen it.');
   }
   const stream=await entry.handle.createWritable();
   const text=entry.crlf ? data.contents.replace(/\r?\n/g,'\r\n') : data.contents;
@@ -256,7 +256,7 @@ function HomeDialog({home,suggested,warning,choose,close}) {
         </header>
         <p>{home || 'New pages save here. Files you open stay in their original folders.'}</p>
         <button onClick={()=>choose('default')} title={suggested}>
-          <FolderPlus/>{suggested?'Use Documents\\SlopSans':'Create SlopSans in a folder…'}
+          <FolderPlus/>{suggested?'Use Documents\\Proofline':'Create Proofline in a folder…'}
         </button>
         <button onClick={()=>choose('folder')}><FolderOpen/>Choose folder…</button>
         {!home && <button onClick={close}>Decide later</button>}

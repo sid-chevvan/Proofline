@@ -1,30 +1,27 @@
-> **This is a fork** of [context-dot-dev/slopsans](https://github.com/context-dot-dev/slopsans) with a Notion-style editor, local autofill, a grammar and plain-language proofreader, LaTeX, a Windows desktop app and an MCP server so AI agents can edit your drafts. See [NOTICE.md](NOTICE.md) for licensing.
-> Changes here are under the [MPL-2.0](LICENSE). Download `SlopSans-Setup-*.exe` (installer) or the `SlopSans-windows-*.zip` (portable) from the [Releases](../../releases) page. Windows may show an unknown-publisher warning because the app isn't code-signed yet. To cut a release, add a `## <version>` section to `CHANGELOG.md`, bump `version` in `playground/package.json`, and push to `main`. The release workflow builds the web zip, Windows portable zip and installer.
+> Changes here are under the [MPL-2.0](LICENSE). Download `Proofline-Setup-*.exe` (installer) or the `Proofline-windows-*.zip` (portable) from the [Releases](../../releases) page. Windows may show an unknown-publisher warning because the app isn't code-signed yet. To cut a release, add a `## <version>` section to `CHANGELOG.md`, bump `version` in `playground/package.json`, and push to `main`. The release workflow builds the web zip, Windows portable zip and installer.
 
-# [![Slop Sans by Context.dev — a pen draws a red squiggle across an open book](docs/assets/slop-sans.png)](https://slopsans.vercel.app/)
+# [![Proofline — a red squiggle under the word line](docs/assets/proofline.png)](https://proofline.iexdevs.com/)
 
 <p align="center">
-  <strong>A local-first writing editor for people who care how their words sound.</strong><br>
-  Autofill, grammar and plain-language review, LaTeX, and the Slop Sans font that underlines AI clichés.
+  <strong>A local, AI-free writing app for people who care how their words sound.</strong><br>
+  Autofill, grammar and plain-language review, LaTeX, and the Proofline font, which underlines AI clichés.
 </p>
 
 <p align="center">
-  <a href="https://slopsans.vercel.app/"><strong>Open editor</strong></a> ·
+  <a href="https://proofline.iexdevs.com/"><strong>Open editor</strong></a> ·
   <a href="docs/WRITING.md">Writing guide</a> ·
   <a href="playground/TEX.md">LaTeX guide</a> ·
-  <a href="https://slopsans.vercel.app/film/">Watch Spare Key (1:14)</a> ·
+  <a href="https://proofline.iexdevs.com/film/">Watch Spare Key (1:14)</a> ·
   <a href="#install">Install</a> ·
   <a href="#benchmarks">Benchmarks</a> ·
   <a href="DESIGN.md">How it works</a>
 </p>
 
 <p align="center">
-  <a href="https://link.context.dev/linkedingh"><picture><source media="(max-width: 500px)" srcset="https://shieldcn.dev/badge/Follow_us_on_LinkedIn-0A66C2.svg?size=xs&amp;fontSize=9.25&amp;font=roboto&amp;padX=3&amp;iconSize=9&amp;gap=2&amp;logoColor=fff&amp;logo=ri:FaLinkedin"><img alt="Follow us on LinkedIn" src="https://shieldcn.dev/badge/Follow_us_on_LinkedIn-0A66C2.svg?size=xs&amp;logoColor=fff&amp;logo=ri:FaLinkedin"></picture></a>
-  <a href="https://link.context.dev/xgh"><picture><source media="(max-width: 500px)" srcset="https://shieldcn.dev/badge/Follow_us_on_X-000000.svg?size=xs&amp;fontSize=9.25&amp;font=roboto&amp;padX=3&amp;iconSize=9&amp;gap=2&amp;logoColor=fff&amp;logo=x"><img alt="Follow us on X" src="https://shieldcn.dev/badge/Follow_us_on_X-000000.svg?size=xs&amp;logoColor=fff&amp;logo=x"></picture></a>
-  <a href="https://link.context.dev/contextgh"><picture><source media="(max-width: 500px)" srcset="https://shieldcn.dev/badge/Visit_Context.dev-2563EB.svg?size=xs&amp;fontSize=9.25&amp;font=roboto&amp;padX=3&amp;iconSize=9&amp;gap=2&amp;logoColor=fff&amp;logo=data:image/svg%2Bxml;base64%2CPHN2ZyB2aWV3Qm94PSIwIDAgNzcyLjMyIDUzMS4yIj48cGF0aCBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGQ9Ik0yODcuNTYsMEg3NDUuMjZBMjcuMDYsMjcuMDYsMCwwLDEsNzcyLjMyLDI3LjA2VjQ4NC43N0EyNy4wNiwyNy4wNiwwLDAsMSw3NDUuMjYsNTExLjgzSDI4NC41MUEyNC4wMSwyNC4wMSwwLDAsMSwyNjAuNSw0ODcuODJWMjcuMDZBMjcuMDYsMjcuMDYsMCwwLDEsMjg3LjU2LDBaTTI2MC41LDM1OC4yOGExNTMuNTUsMTUzLjU1LDAsMSwwLDMwNy4xLDBhMTUzLjU1LDE1My41NSwwLDEsMCwtMzA3LjEsMFoiLz48Y2lyY2xlIGN4PSIxNTMuNTUiIGN5PSIzNzcuNjQiIHI9IjE1My41NSIvPjwvc3ZnPg%3D%3D"><img alt="Visit Context.dev" src="https://shieldcn.dev/badge/Visit_Context.dev-2563EB.svg?size=xs&amp;logoColor=fff&amp;logo=data:image/svg%2Bxml;base64%2CPHN2ZyB2aWV3Qm94PSIwIDAgNzcyLjMyIDUzMS4yIj48cGF0aCBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGQ9Ik0yODcuNTYsMEg3NDUuMjZBMjcuMDYsMjcuMDYsMCwwLDEsNzcyLjMyLDI3LjA2VjQ4NC43N0EyNy4wNiwyNy4wNiwwLDAsMSw3NDUuMjYsNTExLjgzSDI4NC41MUEyNC4wMSwyNC4wMSwwLDAsMSwyNjAuNSw0ODcuODJWMjcuMDZBMjcuMDYsMjcuMDYsMCwwLDEsMjg3LjU2LDBaTTI2MC41LDM1OC4yOGExNTMuNTUsMTUzLjU1LDAsMSwwLDMwNy4xLDBhMTUzLjU1LDE1My41NSwwLDEsMCwtMzA3LjEsMFoiLz48Y2lyY2xlIGN4PSIxNTMuNTUiIGN5PSIzNzcuNjQiIHI9IjE1My41NSIvPjwvc3ZnPg%3D%3D"></picture></a>
+  <a href="https://iexdevs.com"><strong>Made by IEXDevs</strong></a>
 </p>
 
-[![Typing “Let that sink in” triggers a red squiggle. Extending it to “Let that sink into the sand” clears the line.](docs/assets/demo.gif)](https://slopsans.vercel.app/)
+[![A thank-you note with rounded grammar, cliché and plain-language marks.](docs/assets/editor.png)](https://proofline.iexdevs.com/)
 
 Type **Let that sink in**. Now add **to the sand** directly after the last letter. The underline disappears as soon as “in” becomes “into.”
 
@@ -32,15 +29,15 @@ The font does this with OpenType contextual alternates. The editor saves drafts 
 
 ## What this fork adds
 
-Slop Sans is a writing app for essays, papers and problem sets. It runs in the browser or as a Windows desktop app, and the editor stores drafts on your device.
+Proofline is a writing app for essays, papers and problem sets. It runs in the browser or as a Windows desktop app, and the editor stores drafts on your device.
 
 ### Autofill
 
-Pause after a few words and grey ghost text appears at the caret. Press `Tab` to accept it, keep typing to ignore it, or press `Esc` to dismiss it. Suggestions learn from drafts already on your device and from the built-in examples, and candidates on the Slop Sans cliché list are skipped. Turn autofill off with **Turn off autofill** in the command palette.
+Pause after a few words and grey ghost text appears at the caret. Press `Tab` to accept it, keep typing to ignore it, or press `Esc` to dismiss it. Suggestions learn from drafts already on your device and from the built-in examples, and candidates on the Proofline cliché list are skipped. Turn autofill off with **Turn off autofill** in the command palette.
 
 ### Grammar and plain language
 
-The lightbulb in the footer shows how many writing issues the open draft contains. Press `F8` or click the lightbulb to open a plain-language review card. It explains the issue and offers a replacement, **Ignore**, **Next issue** and **Fix all grammar**. The checker covers subject–verb agreement, `a` / `an`, `then` / `than`, contractions, repeated words, spacing, wordy phrases and AI clichés. Spelling stays separate on `F7`.
+The lightbulb in the footer shows how many writing issues the open draft contains. Press `F8` or click the lightbulb to open a plain-language review card. It explains the issue and offers a replacement, **Ignore**, **Next issue** and **Fix all grammar**. Errors are marked with a rounded highlight as you type, `Tab` applies the suggestion at the caret, and clear grammar mistakes fix themselves while you write. The checker covers subject–verb agreement, `a` / `an`, `then` / `than`, contractions, repeated words, spacing, wordy phrases and AI clichés. Spelling stays separate on `F7`.
 
 The full guide is in [docs/WRITING.md](docs/WRITING.md).
 
@@ -59,6 +56,7 @@ The Windows app adds a local MCP server so Claude Code, Codex, ChatGPT and other
 | Action | Shortcut |
 | --- | --- |
 | Accept autofill | `Tab` when the grey suggestion is visible |
+| Apply a grammar, style or spelling suggestion | `Tab` with the caret on the marked text |
 | Dismiss autofill or the review card | `Esc` |
 | Review grammar and plain language | `F8` |
 | Review spelling | `F7` |
@@ -71,22 +69,22 @@ The Windows app adds a local MCP server so Claude Code, Codex, ChatGPT and other
 
 ## Install
 
-**Windows app**: download `SlopSans-Setup-*.exe` for the installer or `SlopSans-windows-*.zip` for the portable build from the [Releases](../../releases) page. The app keeps drafts on your computer and includes the local MCP server. Windows may show an unknown-publisher warning because the app is not code-signed yet.
+**Windows app**: download `Proofline-Setup-*.exe` for the installer or `Proofline-windows-*.zip` for the portable build from the [Releases](../../releases) page. The app keeps drafts on your computer and includes the local MCP server. Windows may show an unknown-publisher warning because the app is not code-signed yet.
 
-**In the browser**: open the [editor](https://slopsans.vercel.app/) or run it locally (below). Drafts are stored in this browser.
+**In the browser**: open the [editor](https://proofline.iexdevs.com/) or run it locally (below). Drafts are stored in this browser.
 
-**The font by itself**: download [SlopSans.ttf](https://slopsans.vercel.app/SlopSans.ttf), open it, and choose **Install**. Select a draft in an editor that supports contextual alternates and switch its font to Slop Sans. Switch back to your usual typeface when you're done.
+**The font by itself**: download [Proofline.ttf](https://proofline.iexdevs.com/Proofline.ttf), open it, and choose **Install**. Select a draft in an editor that supports contextual alternates and switch its font to Proofline. Switch back to your usual typeface when you're done.
 
-**On the web**, put [SlopSans.woff2](dist/SlopSans.woff2) beside your stylesheet.
+**On the web**, put [Proofline.woff2](dist/Proofline.woff2) beside your stylesheet.
 
 ```css
 @font-face {
-  font-family: "Slop Sans";
-  src: url("./SlopSans.woff2") format("woff2");
+  font-family: "Proofline";
+  src: url("./Proofline.woff2") format("woff2");
 }
 
 .draft {
-  font-family: "Slop Sans", sans-serif;
+  font-family: "Proofline", sans-serif;
   font-feature-settings: "calt" 1;
   letter-spacing: normal;
   line-height: 1.5;
@@ -113,7 +111,7 @@ The release workflow in `.github/workflows/release.yml` builds the static web ap
 
 ## Benchmarks
 
-[![AI passages caught at a 1% human false alarm limit. Slop Sans and EcoGPT scored 62.8% and 61.0% across six development sources, and 91.3% and 33.8% on the filtered HAPE reserve.](docs/assets/benchmark.svg)](https://slopsans.vercel.app/benchmarks/)
+[![AI passages caught at a 1% human false alarm limit. Proofline and EcoGPT scored 62.8% and 61.0% across six development sources, and 91.3% and 33.8% on the filtered HAPE reserve.](docs/assets/benchmark.svg)](https://proofline.iexdevs.com/benchmarks/)
 
 We tested 432 distinct synthetic English sentences. We used one of the two sets to develop the phrase rules, so these counts measure regression coverage.
 
@@ -124,19 +122,21 @@ We tested 432 distinct synthetic English sentences. We used one of the two sets 
 | Missed the target entirely | 38 of 215 |
 | Flagged a control sentence | 2 of 217 |
 
-A full match can include extra words. On the separate 100-target set, full matches stayed at 55 with two false alarms on 100 controls. The [evaluation report](https://slopsans.vercel.app/benchmarks/) includes individual examples.
+A full match can include extra words. On the separate 100-target set, full matches stayed at 55 with two false alarms on 100 controls. The [evaluation report](https://proofline.iexdevs.com/benchmarks/) includes individual examples.
 
 The **passage scorer** checks longer drafts. We measured the share of machine-written passages caught while allowing each model to flag at most 1% of human passages. We set thresholds separately for each row and model.
 
-| Passages | Slop Sans | EcoGPT |
+| Passages | Proofline | EcoGPT |
 | --- | ---: | ---: |
 | Six sources used for selection, 1,850 pairs | 62.8% | 61.0% |
 | HAPE reserve after overlap filtering, 485 pairs | 91.3% | 33.8% |
 
-With exactly 17 human flags each on the six sources, Slop Sans caught 1,127 passages and EcoGPT caught 1,129. With three each on the reserve, Slop Sans caught 426 and EcoGPT caught 164. The reserve tests new documents from a familiar corpus. The editor uses a fixed threshold that flagged 47 of 1,850 human passages across the six sources. Neither a score nor an underline establishes authorship.
+With exactly 17 human flags each on the six sources, Proofline caught 1,127 passages and EcoGPT caught 1,129. With three each on the reserve, Proofline caught 426 and EcoGPT caught 164. The reserve tests new documents from a familiar corpus. The editor uses a fixed threshold that flagged 47 of 1,850 human passages across the six sources. Neither a score nor an underline establishes authorship.
 
 [Training and evaluation methods](DESIGN.md) · [Benchmark results](eval/ranking.json) · [Film download](dist/Spare-Key.mp4) · [English captions](dist/Spare-Key.vtt)
 
 ## Credits
 
-Slop Sans uses [Inter](https://github.com/rsms/inter) outlines under the [SIL Open Font License](dist/OFL.txt). Keep the [EcoGPT attribution license](dist/EcoGPT-LICENSE.txt) and [third-party notices](dist/ThirdPartyNotices.txt) with redistributed files. The film uses a fictional example and synthetic narration.
+Proofline is made by [IEXDevs](https://iexdevs.com). It started from the original [Slop Sans](https://github.com/context-dot-dev/slopsans) code and font by Context.dev. Thank you to the original authors: we kept the cliché-underlining idea and rebuilt the editor, autofill, proofreader, LaTeX tooling and desktop app around it. See [NOTICE.md](NOTICE.md) for licensing.
+
+Proofline uses [Inter](https://github.com/rsms/inter) outlines under the [SIL Open Font License](dist/OFL.txt). Keep the [EcoGPT attribution license](dist/EcoGPT-LICENSE.txt) and [third-party notices](dist/ThirdPartyNotices.txt) with redistributed files. The film uses a fictional example and synthetic narration.

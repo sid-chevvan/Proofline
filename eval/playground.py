@@ -22,7 +22,7 @@ with sync_playwright() as pw:
     assert box.inner_text().strip() == ""
     assert box.evaluate("e=>getComputedStyle(e).fontKerning==='normal'")
     page.evaluate("document.fonts.ready")
-    assert page.evaluate("document.fonts.check('26px Slop')")
+    assert page.evaluate("document.fonts.check('26px Proofline')")
     requests = []
     page.on("request", lambda req: requests.append(req.url))
     page.evaluate("navigator.clipboard.writeText('Let that sink in')")
@@ -127,7 +127,7 @@ with sync_playwright() as pw:
     click("Export")
     with page.expect_download() as event:
         page.get_by_role("link", name="Download font").click()
-    assert event.value.path().read_bytes() == Path("dist/SlopSans.ttf").read_bytes()
+    assert event.value.path().read_bytes() == Path("dist/Proofline.ttf").read_bytes()
     page.goto(url + "/film")
     page.locator("video").evaluate("v=>{v.muted=true;return v.play()}")
     page.wait_for_function("document.querySelector('video').currentTime>0.25")

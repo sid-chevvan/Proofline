@@ -6,7 +6,7 @@
   "by_domain": {
     "pooled": {
       "pairs": 1850,
-      "SlopSans": {
+      "Proofline": {
         "human_flags": 846,
         "ai_flags": 1734,
         "auc": 0.8303,
@@ -21,7 +21,7 @@
     },
     "HC3": {
       "pairs": 500,
-      "SlopSans": {
+      "Proofline": {
         "human_flags": 65,
         "ai_flags": 482,
         "auc": 0.9756,
@@ -36,7 +36,7 @@
     },
     "science": {
       "pairs": 590,
-      "SlopSans": {
+      "Proofline": {
         "human_flags": 570,
         "ai_flags": 587,
         "auc": 0.6833,
@@ -51,7 +51,7 @@
     },
     "cnn": {
       "pairs": 200,
-      "SlopSans": {
+      "Proofline": {
         "human_flags": 9,
         "ai_flags": 137,
         "auc": 0.9174,
@@ -66,7 +66,7 @@
     },
     "dialogsum": {
       "pairs": 162,
-      "SlopSans": {
+      "Proofline": {
         "human_flags": 28,
         "ai_flags": 142,
         "auc": 0.9481,
@@ -81,7 +81,7 @@
     },
     "imdb": {
       "pairs": 198,
-      "SlopSans": {
+      "Proofline": {
         "human_flags": 26,
         "ai_flags": 194,
         "auc": 0.9883,
@@ -96,7 +96,7 @@
     },
     "pubmed": {
       "pairs": 200,
-      "SlopSans": {
+      "Proofline": {
         "human_flags": 148,
         "ai_flags": 192,
         "auc": 0.8424,

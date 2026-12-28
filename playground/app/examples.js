@@ -76,7 +76,7 @@ An example paper that shows equations, a theorem, a proof and a reference.
 
 \\section{Introduction}
 
-This draft shows how Slop Sans renders a real LaTeX document in the page preview. Write on the left, read on the right.
+This draft shows how Proofline renders a real LaTeX document in the page preview. Write on the left, read on the right.
 
 \\begin{definition}
 A sequence $(a_n)$ converges to $L$ if for every $\\varepsilon > 0$ there is an $N$ such that $|a_n - L| < \\varepsilon$ for all $n \\geq N$.

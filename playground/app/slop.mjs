@@ -1,4 +1,4 @@
-// The cliché list behind the Slop Sans font. The font embeds these phrases as
+// The cliché list behind the Proofline font. The font embeds these phrases as
 // contextual alternates; here we expand the templates and match them in plain
 // text so autofill can avoid them and the proofreader can point at them.
 
@@ -167,7 +167,7 @@ export function loadSlop() {
   if (loaded) return loaded;
   loaded = (async () => {
     const response = await fetch('/slop-model.json');
-    if (!response.ok) throw new Error('Slop model unavailable');
+    if (!response.ok) throw new Error('Style model unavailable');
     const data = await response.json();
     return buildMatcher(data.phrases || []);
   })().catch(() => buildMatcher([]));

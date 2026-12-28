@@ -29,9 +29,9 @@ sealed partial class Writer {
     string suggested {
         get {
 #if DISKTEST
-            return Path.Combine(storage, "Documents","SlopSans");
+            return Path.Combine(storage, "Documents","Proofline");
 #else
-            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "SlopSans");
+            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Proofline");
 #endif
         }
     }
@@ -114,7 +114,7 @@ sealed partial class Writer {
             if((File.GetAttributes(link.path)&FileAttributes.ReparsePoint)!=0) throw new Exception("Choose a regular file to save.");
             if(new FileInfo(link.path).Length>32000000) throw new Exception("File changed on disk. Use Save a copy.");
             var before=File.ReadAllBytes(link.path);
-            if(digest(before)!=link.hash) throw new Exception("File changed outside Slop Sans. Use Save a copy or reopen it.");
+            if(digest(before)!=link.hash) throw new Exception("File changed outside Proofline. Use Save a copy or reopen it.");
             if(!link.owned && hash!=link.hash) {
                 var backups=Path.Combine(storage,"Backups");
                 Directory.CreateDirectory(backups);
@@ -147,7 +147,7 @@ sealed partial class Writer {
                 prefs.home=suggested;persist();return prefs.home;
             case "folder":
                 using(var picker=new FolderBrowserDialog()){
-                    picker.Description="Choose the home folder for new Slop Sans pages";
+                    picker.Description="Choose the home folder for new Proofline pages";
                     picker.ShowNewFolderButton=true;
                     picker.SelectedPath=prefs.home??Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
                     if(picker.ShowDialog(this)!=DialogResult.OK) return null;
@@ -158,7 +158,7 @@ sealed partial class Writer {
                 return openDisk(Path.Combine(storage,"External.md"));
 #else
                 using(var picker=new OpenFileDialog()){
-                    picker.Title="Open in Slop Sans";
+                    picker.Title="Open in Proofline";
                     picker.Filter="Writing files|*.md;*.markdown;*.txt;*.tex;*.ltx;*.latex";
                     picker.InitialDirectory=prefs.home;
                     picker.CheckFileExists=true;

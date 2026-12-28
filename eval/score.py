@@ -71,7 +71,7 @@ def main():
         for t in samples
     ]
     print(rates(scores, model["threshold"]))
-    font = hb.Font(hb.Face(Path("dist/SlopSans.ttf").read_bytes()))
+    font = hb.Font(hb.Face(Path("dist/Proofline.ttf").read_bytes()))
     observed = [render(font, s, True) - render(font, s, False) for s in samples]
     assert observed == scores, list(zip(scores, observed))[:5]
     with sync_playwright() as pw:
@@ -131,7 +131,7 @@ def main():
     results = {
         "pooled": {
             "pairs": len(data),
-            "SlopSans": rates(observed, model["threshold"]),
+            "Proofline": rates(observed, model["threshold"]),
             "EcoGPT": rates([1 - p for p in human], 0.5),
         }
     }
@@ -139,7 +139,7 @@ def main():
         end = at + 2 * length
         results[name] = {
             "pairs": length,
-            "SlopSans": rates(observed[at:end], model["threshold"]),
+            "Proofline": rates(observed[at:end], model["threshold"]),
             "EcoGPT": rates([1 - x for x in human[at:end]], 0.5),
         }
         print(name, results[name])
