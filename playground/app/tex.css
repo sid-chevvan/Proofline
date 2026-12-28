@@ -321,7 +321,7 @@
 }
 .workspace .tex-viewer-bar .select {
   min-height: 28px;
-  padding: 0 6px 0 9px;
+  padding: 0 9.2px;
   font-size: 12px;
   border-radius: 8px;
   max-width: 150px;

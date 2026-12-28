@@ -85,7 +85,7 @@
 .file-row span, .organize button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; flex: 1; }
 .file-row[data-current=true] { background: var(--active); }
 .workspace .file-row button[aria-current] { color: var(--accent); }
-.library .chevron { width: 13px; transition: transform .16s; }
+.library .chevron { width: 14px; height: 14px; transition: transform .16s; }
 .library [aria-expanded=true] .chevron { transform: rotate(90deg); }
 .group-files { padding-left: 16px; }
 .library .appearance { border-top: 1px solid var(--line); border-radius: 0; padding-top: 10px; min-height: 48px; }

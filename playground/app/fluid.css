@@ -13,14 +13,14 @@ html:has(.workspace[data-theme=Night]) body {background:#1b1c1f}
 .library .page-row .fold:hover .glyph.chevron svg {display:block}
 .library .page-row .fold .glyph.chevron {display:none}
 .library .page-row .fold:hover .glyph.chevron {display:inline-flex}
-.library .chevron svg {width:14px}
+.library .chevron svg {width:14px;height:14px}
 .workspace :is(.library nav button,.organize button,.appearance,.folder,.search,.file-row,.toolbar button,.popup button,.popup a,.theme-toggle,.menu>button) {border-radius:var(--radius)}
 .library .appearance {border:0;padding-block:0;min-height:40px}
 .library nav {gap:3px}
 .library nav button:first-child {background:var(--active);color:var(--accent);font-weight:600}
 .workspace .library nav button:first-child:hover {background:color-mix(in srgb,var(--active) 88%,var(--accent))}
-.workspace .library nav button:first-child .glyph {transform-origin:20% 85%}
-.workspace .library nav button:first-child:hover .glyph {transform:rotate(-9deg) translateY(-1px)}
+.workspace .library nav button:first-child .glyph:not(.chev) {transform-origin:20% 85%}
+.workspace .library nav button:first-child:hover .glyph:not(.chev) {transform:rotate(-9deg) translateY(-1px)}
 .library header {margin-bottom:14px}
 .workspace .library .icon {border-radius:8px}
 .workspace .writer .toolbar,.workspace .find {border-radius:15px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--line) 56%,transparent)}
@@ -36,8 +36,8 @@ html:has(.workspace[data-theme=Night]) body {background:#1b1c1f}
 .workspace :is(.glyph,button > svg:not(.spin),.file-row,.library .icon,.search,.menu button) {
   transition:transform 165ms var(--ease),background-color 140ms,opacity 140ms,color 140ms;
 }
-.workspace :is(button,a):not(:disabled):hover > :is(.glyph:not(.chevron),svg:not(.spin)) {transform:scale(1.08)}
-.workspace :is(button,a):not(:disabled):active > :is(.glyph,svg:not(.spin)) {transform:scale(.85);transition-duration:70ms}
+.workspace :is(button,a):not(:disabled):hover > :is(.glyph:not(.chevron):not(.chev),svg:not(.spin)) {transform:scale(1.08)}
+.workspace :is(button,a):not(:disabled):active > :is(.glyph:not(.chev),svg:not(.spin)) {transform:scale(.85);transition-duration:70ms}
 .workspace .menu button[aria-expanded=true] > .glyph:last-child {transform:rotate(180deg)}
 .workspace .menu .popup {transform-origin:top right}
 .workspace :is(.menu .popup,.commands,.organize[open],.formula,.selection-tools,.spelling-menu) {animation:surface-in 155ms var(--ease)}
@@ -69,6 +69,7 @@ html:has(.workspace[data-theme=Night]) body {background:#1b1c1f}
   80% {opacity:1;transform:scale(.98);border-radius:7px}
   100% {opacity:0;transform:rotateY(0)}
 }
+.workspace .writer header .menu > button {padding-right:12.5px}
 @media(max-width:680px){
   .workspace .writer header {gap:2px}
   .workspace .writer .paper>input {font-size:26px}
@@ -79,7 +80,7 @@ html:has(.workspace[data-theme=Night]) body {background:#1b1c1f}
 @media(prefers-reduced-motion:reduce){
   .workspace *, .workspace *::before,.workspace *::after,.workspace *::backdrop {animation:none!important;transition:none!important}
   .workspace .theme-flip {display:none}
-  .workspace button:hover > :is(.glyph:not(.chevron),svg),.workspace button:active {transform:none!important}
+  .workspace button:hover > :is(.glyph:not(.chevron):not(.chev),svg),.workspace button:active {transform:none!important}
 }
 @media print {.theme-flip{display:none}}
 ::highlight(misspelling) { text-decoration: underline wavy #3285ef 1.35px; text-underline-offset: 3px; }
@@ -91,7 +92,7 @@ html:has(.workspace[data-theme=Night]) body {background:#1b1c1f}
 .spelling-menu kbd {border:1px solid currentColor;border-radius:4px;font:11px system-ui;padding:1px 4px}
 .workspace .spelling-menu > div:last-child button {color:var(--muted);font-size:12px}
 .workspace .writer .spell-status {color:var(--muted);gap:5px;padding:0 6px;font-variant-numeric:tabular-nums}
-.workspace .menu>button .glyph:first-child svg {width:17px}
+.workspace .menu>button .glyph:first-child svg {width:17px;height:17px}
 @media(max-width:520px){.writer footer [role=status]{flex:1;width:0}.workspace .writer footer {gap:3px}.workspace .writer footer button {padding:0 4px}}
 @media print { .spelling-menu {display:none} ::highlight(misspelling){text-decoration:none} }
 .workspace .writer footer .spelling-menu button {padding:4px 9px;min-height:31px;border-radius:8px;letter-spacing:normal}
@@ -106,6 +107,7 @@ html:has(.workspace[data-theme=Night]) body {background:#1b1c1f}
 
 /* Branded dropdowns */
 .workspace .select {display:inline-flex;align-items:center;justify-content:space-between;gap:8px;min-height:34px;padding:0 8px 0 12px;border:0;border-radius:var(--radius);background:transparent;font:inherit;font-size:14px;white-space:nowrap;cursor:pointer}
+.workspace button.select {padding-right:12.2px}
 .workspace .select svg {width:14px;height:14px;opacity:.6;transition:transform 220ms var(--ease)}
 .workspace .select[aria-expanded=true] {background:var(--active)}
 .workspace .select[aria-expanded=true] svg {transform:rotate(180deg)}
@@ -276,7 +278,7 @@ html, body, .workspace, .paper, .library, .files, .commands, .commands .results,
 
 /* New draft: one button, then Text or LaTeX */
 .library nav .new-draft {display:grid;gap:3px}
-.library nav .new-draft > button {width:100%;background:var(--active);color:var(--accent);font-weight:600}
+.library nav .new-draft > button {width:100%;padding-right:12.65px;background:var(--active);color:var(--accent);font-weight:600}
 .library nav .new-draft > button:hover {background:color-mix(in srgb,var(--active) 88%,var(--accent))}
 .library nav .new-draft .chev {margin-left:auto;transition:transform 180ms var(--ease)}
 .library nav .new-draft[data-open=true] .chev {transform:rotate(180deg)}

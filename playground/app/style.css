@@ -180,6 +180,7 @@ select:hover {
 }
 .menu > button svg:last-child {
   width: 13px;
+  height: 13px;
 }
 .menu:last-of-type > button {
   background: #222326;

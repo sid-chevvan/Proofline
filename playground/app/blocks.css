@@ -36,7 +36,7 @@
 .writer[data-font=Mono] .body .tiptap {font-family:Consolas,monospace}
 .writer[data-font=Sans] .body .tiptap {font-family:Arial,sans-serif}
 .writer .toolbar {gap:0;scrollbar-width:thin}
-.writer .toolbar button {padding-inline:7px;min-width:31px}
+.writer .toolbar button {flex:none;padding-inline:7px;min-width:31px}
 .writer .toolbar [aria-label="All commands"] {font:600 17px system-ui}
 .block-tools, .selection-tools > div {
   display:flex; align-items:center; gap:3px; background:var(--rail); padding:4px 6px;

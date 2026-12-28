@@ -586,7 +586,7 @@ function Writer({ doc, docs, edit, open, createChild, files, openDisk, remove, r
         >
           <Icon />
           <span>{label}</span>
-          <ChevronDown size={13} />
+          <ChevronDown size={13} className="chev" />
         </button>
         {menu === label && (
           <div className="popup" onClick={() => setMenu('')}>
