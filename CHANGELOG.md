@@ -4,7 +4,7 @@
 
 ### Rebrand
 - The app is now **Proofline**, by IEXDevs. New name, wordmark, app icon, installer and download names.
-- The typeface is now **Proofline Sans**, with the same cliché underlines and passage scoring.
+- The typeface is now **Proofline**, with the same cliché underlines and passage scoring.
 - Context.dev branding is gone from the app and docs. A new **About** panel credits the original Slop Sans code and font by Context.dev, with thanks for the foundation.
 - New home: [proofline.iexdevs.com](https://proofline.iexdevs.com).
 

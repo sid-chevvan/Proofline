@@ -11,7 +11,7 @@ export default function Film() {
         <track kind="captions" srcLang="en" label="English" src="/Spare-Key.vtt" />
       </video>
       <small>
-        Spare Key was made for the original Slop Sans typeface, now Proofline Sans, so the narration
+        Spare Key was made for the original Slop Sans typeface, now Proofline, so the narration
         uses the old name. Fictional example with synthetic narration. Passage scores distilled from{' '}
         <a href="https://huggingface.co/ecogpt/dualdet-v3-9b">DualDet-v3-9B</a> by{' '}
         <a href="https://ecogpt.com">EcoGPT</a>.

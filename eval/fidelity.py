@@ -28,7 +28,7 @@ def heldout():
 
 
 def native(docs):
-    font = hb.Font(hb.Face(Path("dist/ProoflineSans.ttf").read_bytes()))
+    font = hb.Font(hb.Face(Path("dist/Proofline.ttf").read_bytes()))
     deltas = []
     for text in map(clean, docs):
         base = render(font, text, False)

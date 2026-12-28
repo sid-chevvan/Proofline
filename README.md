@@ -4,7 +4,7 @@
 
 <p align="center">
   <strong>A local, AI-free writing app for people who care how their words sound.</strong><br>
-  Autofill, grammar and plain-language review, LaTeX, and Proofline Sans, a font that underlines AI clichés.
+  Autofill, grammar and plain-language review, LaTeX, and the Proofline font, which underlines AI clichés.
 </p>
 
 <p align="center">
@@ -73,14 +73,14 @@ The Windows app adds a local MCP server so Claude Code, Codex, ChatGPT and other
 
 **In the browser**: open the [editor](https://proofline.iexdevs.com/) or run it locally (below). Drafts are stored in this browser.
 
-**The font by itself**: download [ProoflineSans.ttf](https://proofline.iexdevs.com/ProoflineSans.ttf), open it, and choose **Install**. Select a draft in an editor that supports contextual alternates and switch its font to Proofline. Switch back to your usual typeface when you're done.
+**The font by itself**: download [Proofline.ttf](https://proofline.iexdevs.com/Proofline.ttf), open it, and choose **Install**. Select a draft in an editor that supports contextual alternates and switch its font to Proofline. Switch back to your usual typeface when you're done.
 
-**On the web**, put [ProoflineSans.woff2](dist/ProoflineSans.woff2) beside your stylesheet.
+**On the web**, put [Proofline.woff2](dist/Proofline.woff2) beside your stylesheet.
 
 ```css
 @font-face {
   font-family: "Proofline";
-  src: url("./ProoflineSans.woff2") format("woff2");
+  src: url("./Proofline.woff2") format("woff2");
 }
 
 .draft {
@@ -139,4 +139,4 @@ With exactly 17 human flags each on the six sources, Proofline caught 1,127 pass
 
 Proofline is made by [IEXDevs](https://iexdevs.com). It started from the original [Slop Sans](https://github.com/context-dot-dev/slopsans) code and font by Context.dev. Thank you to the original authors: we kept the cliché-underlining idea and rebuilt the editor, autofill, proofreader, LaTeX tooling and desktop app around it. See [NOTICE.md](NOTICE.md) for licensing.
 
-Proofline Sans uses [Inter](https://github.com/rsms/inter) outlines under the [SIL Open Font License](dist/OFL.txt). Keep the [EcoGPT attribution license](dist/EcoGPT-LICENSE.txt) and [third-party notices](dist/ThirdPartyNotices.txt) with redistributed files. The film uses a fictional example and synthetic narration.
+Proofline uses [Inter](https://github.com/rsms/inter) outlines under the [SIL Open Font License](dist/OFL.txt). Keep the [EcoGPT attribution license](dist/EcoGPT-LICENSE.txt) and [third-party notices](dist/ThirdPartyNotices.txt) with redistributed files. The film uses a fictional example and synthetic narration.

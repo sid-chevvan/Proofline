@@ -71,7 +71,7 @@ def main():
         for t in samples
     ]
     print(rates(scores, model["threshold"]))
-    font = hb.Font(hb.Face(Path("dist/ProoflineSans.ttf").read_bytes()))
+    font = hb.Font(hb.Face(Path("dist/Proofline.ttf").read_bytes()))
     observed = [render(font, s, True) - render(font, s, False) for s in samples]
     assert observed == scores, list(zip(scores, observed))[:5]
     with sync_playwright() as pw:

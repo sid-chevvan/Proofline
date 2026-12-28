@@ -127,7 +127,7 @@ with sync_playwright() as pw:
     click("Export")
     with page.expect_download() as event:
         page.get_by_role("link", name="Download font").click()
-    assert event.value.path().read_bytes() == Path("dist/ProoflineSans.ttf").read_bytes()
+    assert event.value.path().read_bytes() == Path("dist/Proofline.ttf").read_bytes()
     page.goto(url + "/film")
     page.locator("video").evaluate("v=>{v.muted=true;return v.play()}")
     page.wait_for_function("document.querySelector('video').currentTime>0.25")

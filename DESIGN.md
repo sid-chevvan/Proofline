@@ -53,10 +53,10 @@ mkdir -p .cache
 python build.py
 python eval/browser.py
 python eval/typography.py
-python eval/typography.py dist/ProoflineSans.woff2
+python eval/typography.py dist/Proofline.woff2
 for setname in blind validation final release unseen extra
 do
-  python eval/check.py dist/ProoflineSans.ttf --"$setname"
+  python eval/check.py dist/Proofline.ttf --"$setname"
 done
 ```
 

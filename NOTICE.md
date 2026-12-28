@@ -14,7 +14,7 @@ code beyond what the upstream owners allow. If upstream adds a license, this fil
 
 | Component | License file |
 |---|---|
-| Proofline Sans font (Inter outlines; formerly Slop Sans) | [dist/OFL.txt](dist/OFL.txt) |
+| Proofline font (Inter outlines; formerly Slop Sans) | [dist/OFL.txt](dist/OFL.txt) |
 | DualDet model (EcoGPT attribution license) | [dist/EcoGPT-LICENSE.txt](dist/EcoGPT-LICENSE.txt) |
 | Third-party notices | [dist/ThirdPartyNotices.txt](dist/ThirdPartyNotices.txt) |
 | Geist Auto font (SIL OFL), with data from crate-ci/typos and SymSpell (MIT) | [dist/GeistAuto-OFL.txt](dist/GeistAuto-OFL.txt), [typos](dist/GeistAuto-typos-LICENSE.txt), [SymSpell](dist/GeistAuto-SymSpell-LICENSE.txt) |

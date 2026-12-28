@@ -771,7 +771,7 @@ function Writer({ doc, docs, edit, open, createChild, files, openDisk, remove, r
             <Printer />
             Print or save PDF
           </button>
-          <a href="/ProoflineSans.ttf" download>
+          <a href="/Proofline.ttf" download>
             <Download />
             Download font
           </a>
