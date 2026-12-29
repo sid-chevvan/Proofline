@@ -12,8 +12,7 @@ import {
   Maximize2, GripVertical, Plus, Search, Copy, Trash2, MoveUp, MoveDown, Rows3,
   ArrowLeft, ArrowRight, ArrowDown, ArrowUp, WrapText,
   PanelTop, PanelLeft, TableCellsMerge, TableCellsSplit, TextCursorInput, SpellCheck, NotebookPen,
-  PaintBucket, ChevronsUpDown, Link2Off, BetweenHorizontalStart, Target, Timer, History, Bot, X,
-} from './Icons';
+  PaintBucket, ChevronsUpDown, Link2Off, BetweenHorizontalStart, Target, Timer, History, Bot, X, Sparkles,} from './Icons';
 import { tool } from './Writing';
 import { openAssistant } from './Acp';
 import { sheenKey, ancestor, insertBlock, layout, toggleBlock, paragraph, languages, changeColumns, tableAction } from './Blocks';
@@ -206,6 +205,11 @@ function commandList({ editor: e, doc, docs, edit, addLink, newChild, notice, go
     notice(on ? 'Autofill on. Pause and press Tab to accept.' : 'Autofill off');
   }, 'autocomplete completion ghost text tab suggest inline', autofill ? 'On' : 'Off');
   add('Editing', 'Review plain language (F8)', Lightbulb, () => document.dispatchEvent(new CustomEvent('review-writing')), 'grammar style proofread human plain english review cliche');
+  if (e && !doc?.tex) {
+    add('Editing', 'Rewrite sentence (local model)', Sparkles, () => document.dispatchEvent(new CustomEvent('slop-rewrite')), 'Ctrl+Shift+Enter', 'rewrite sentence plain english clarity paraphrase local model');
+    add('Editing', 'Rewrite shorter', Sparkles, () => document.dispatchEvent(new CustomEvent('slop-rewrite', { detail: { mode: 'shorter' } })), '', 'rewrite shorten concise trim local model');
+    add('Editing', 'Rewrite simpler', Sparkles, () => document.dispatchEvent(new CustomEvent('slop-rewrite', { detail: { mode: 'simpler' } })), '', 'rewrite simplify easier words plain local model');
+  }
   add('Editing', 'Fix all grammar', Lightbulb, () => document.dispatchEvent(new CustomEvent('fix-writing')), 'grammar proofread fix all');
   add('Editing', autoGrammar ? 'Turn off grammar autofix' : 'Turn on grammar autofix', Lightbulb, () => {
     let on = true;

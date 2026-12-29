@@ -335,12 +335,15 @@ export default function Sidebar({ files: disk, openDisk, docs, visible, toggle, 
       {modal?.type === 'about' && (
         <Dialog title="About Proofline" close={close}>
           <div className="about-copy">
-            <p><strong>Proofline</strong> is a local, AI-free writing app by{' '}
+            <p><strong>Proofline</strong> is a local-first writing app by{' '}
               <a href="https://iexdevs.com" target="_blank" rel="noreferrer">IEXDevs</a>.</p>
             <p>It began with the Slop Sans code and font by{' '}
               <a href="https://github.com/context-dot-dev/slopsans" target="_blank" rel="noreferrer">Context.dev</a>.
               We kept what worked and improved the editor, autofill, proofreader, LaTeX tools and desktop app.
               Thank you to the original authors.</p>
+            <p>Spelling, grammar and plain-language checks run on your device. The optional sentence rewriter
+              downloads a small model once and then runs entirely in your browser. No account, and your text
+              is never uploaded. Its <a href="/MODEL-CREDITS.txt" target="_blank" rel="noreferrer">model credits</a> are listed separately.</p>
             <p>Everything you write stays on your device.</p>
           </div>
         </Dialog>

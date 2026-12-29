@@ -1,7 +1,25 @@
 // High-precision grammar and plain-language checks. Everything runs on the
 // text of one block at a time, so a suggestion can never escape its paragraph.
 
+import { SOFT_PHRASES, STRONG_PHRASES } from './slop.mjs';
+
+const cleanPhrase = (phrase) => phrase.toLowerCase().replaceAll('’', "'").replace(/\s+/g, ' ').trim();
+const wordCount = (text) => (text.match(/[\p{L}\p{N}][\p{L}\p{N}'’\-]*/gu) || []).length;
+const sentenceAt = (text, from, to) => {
+  let start = 0;
+  let end = text.length;
+  for (let i = from - 1; i >= 0; i--) {
+    if (/[.!?…]/.test(text[i]) && (!text[i + 1] || /\s/.test(text[i + 1]))) { start = i + 1; break; }
+  }
+  for (let i = to; i < text.length; i++) {
+    if (/[.!?…]/.test(text[i]) && (!text[i + 1] || /\s/.test(text[i + 1]))) { end = i + 1; break; }
+  }
+  return text.slice(start, end);
+};
+
 const ALLOWED_DUPLICATES = new Set(['had', 'that', 'very', 'really', 'no', 'so', 'bye', 'ha', 'yay']);
+const COUNT_NOUNS = 'people|persons|items|things|reasons|ways|options|tools|words|sentences|examples|questions|answers|problems|solutions|steps|tasks|files|drafts|errors|issues|changes|features|users|customers|students|teachers|books|pages|lines|rules|ideas|projects|teams|members|places|countries|cities|schools|jobs|days|weeks|months|years|times|hours|minutes|seconds';
+const PLURAL_AFTER_THERE = 'many|several|few|both|multiple|numerous|two|three|four|five|six|seven|eight|nine|ten|a few|a number of';
 const PARTICIPLES = {
   went: 'gone', saw: 'seen', came: 'come', became: 'become', ran: 'run',
   did: 'done', ate: 'eaten', wrote: 'written', took: 'taken', gave: 'given',
@@ -75,8 +93,10 @@ const plainMessage = (before, after) => after
 function grammar(issues, text, re, title, message, replacement) {
   each(text, re, (match) => {
     const value = typeof replacement === 'function' ? replacement(match) : replacement;
-    if (!value || value.toLowerCase() === match[0].toLowerCase()) return;
-    add(issues, text, match.index, match.index + match[0].length, 'grammar', title, message, [value]);
+    if (!value) return;
+    const next = keepCase(match[0], value);
+    if (next.toLowerCase() === match[0].toLowerCase()) return;
+    add(issues, text, match.index, match.index + match[0].length, 'grammar', title, message, [next]);
   });
 }
 
@@ -188,13 +208,14 @@ function rules(text) {
       'Use “it’s” (it is) before an article.', [keepCase(match[0], `it’s ${match[1]}`)]);
   });
 
-  grammar(issues, text, /\byour[ \t]+(welcome|going|coming|doing|being|having|getting|saying|thinking|looking|trying|working|waiting|hoping|asking|making|taking)\b/gi,
+  // Only unambiguous verb forms here: "your working/thinking/looking …" is
+  // usually possessive ("your working hours"), so those need a following
+  // "to"/"on" and are handled by the narrower rules below.
+  grammar(issues, text, /\byour[ \t]+(welcome|being|having)\b/gi,
     'Your or you’re', 'Use “you’re” (you are) before a verb.', (m) => `${m[0][0] === 'Y' ? 'You’re' : 'you’re'} ${m[1]}`);
 
   grammar(issues, text, /\btheir[ \t]+(is|are|was|were)\b/gi, 'Their or there',
     'Use “there” for existence, “their” for belonging.', (m) => `${m[0][0] === 'T' ? 'There' : 'there'} ${m[1]}`);
-  grammar(issues, text, /\bthere[ \t]+(going|coming|doing|getting|saying|thinking|looking|trying|working|waiting|hoping|asking|making|taking)\b/gi,
-    'Their or there', 'Use “they’re” (they are) before a verb.', (m) => `${m[0][0] === 'T' ? 'They’re' : 'they’re'} ${m[1]}`);
 
   grammar(issues, text, /\b(everyone|everybody|someone|somebody|anyone|anybody|nobody)[ \t]+(are|were|have|do)\b/gi,
     'Subject and verb', 'These indefinite pronouns take a singular verb.',
@@ -225,6 +246,58 @@ function rules(text) {
     add(issues, text, match.index, match.index + match[0].length, 'grammar', 'Apostrophe',
       'Add the apostrophe.', [replacement]);
   });
+
+  grammar(issues, text, /\birregardless\b/gi, 'Common word',
+    'Use “regardless.”', () => 'regardless');
+  grammar(issues, text, /\bsupposably\b/gi, 'Common word',
+    'Use “supposedly.”', () => 'supposedly');
+  grammar(issues, text, /\bexpresso\b/gi, 'Common word',
+    'Use “espresso.”', () => 'espresso');
+  grammar(issues, text, /\bconversate\b/gi, 'Common word',
+    'Use “converse.”', () => 'converse');
+  grammar(issues, text, /\borientate\b/gi, 'Common word',
+    'Use “orient.”', () => 'orient');
+  grammar(issues, text, /\bon accident\b/gi, 'Common word',
+    'Use “by accident.”', () => 'by accident');
+  grammar(issues, text, /\byour[ \t]+(welcome|right|the|a)\b/gi,
+    'Your or you’re', 'Use “you’re” for “you are.”',
+    (m) => `you’re ${m[1]}`);
+  grammar(issues, text, /\byour[ \t]+(going|coming|trying|planning|looking)[ \t]+to\b/gi,
+    'Your or you’re', 'Use “you’re” for “you are.”',
+    (m) => `you’re ${m[1]} to`);
+  grammar(issues, text, /\byour[ \t]+working[ \t]+on\b/gi,
+    'Your or you’re', 'Use “you’re” for “you are.”',
+    () => 'you’re working on');
+  grammar(issues, text, /\b(there|their)[ \t]+(going|coming|trying|planning|looking)[ \t]+to\b/gi,
+    'There or they’re', 'Use “they’re” for “they are.”',
+    (m) => `they’re ${m[2]} to`);
+  grammar(issues, text, /\b(there|their)[ \t]+working[ \t]+on\b/gi,
+    'There or they’re', 'Use “they’re” for “they are.”',
+    () => 'they’re working on');
+  grammar(issues, text, new RegExp(`\\b(there|here)(['’]s| is)[ \\t]+(${PLURAL_AFTER_THERE})\\b`, 'gi'),
+    'There is / there are', 'Use “there are” with a plural.',
+    (m) => `${m[1]} are ${m[3]}`);
+  grammar(issues, text, /\b(these|those)[ \t]+kind[ \t]+of\b/gi, 'These kind of',
+    'Use “kinds” with “these” or “those.”', (m) => `${m[1]} kinds of`);
+  grammar(issues, text, new RegExp(`\\bless[ \\t]+(${COUNT_NOUNS})\\b`, 'gi'), 'Fewer / less',
+    'Use “fewer” with countable nouns.', (m) => `fewer ${m[1]}`);
+  grammar(issues, text, new RegExp(`\\bamount of[ \\t]+(${COUNT_NOUNS})\\b`, 'gi'), 'Amount or number',
+    'Use “number of” with countable nouns.', (m) => `number of ${m[1]}`);
+
+  plain(issues, text, /\bin regards to\b/gi, plainMessage, 'regarding');
+  plain(issues, text, /\bwith regards to\b/gi, plainMessage, 'regarding');
+  plain(issues, text, /\bbased off of\b/gi, plainMessage, 'based on');
+  plain(issues, text, /\bcase and point\b/gi, plainMessage, 'case in point');
+  plain(issues, text, /\bfirst come first serve\b/gi, plainMessage, 'first come, first served');
+  plain(issues, text, /\btry and\b/gi, plainMessage, 'try to');
+  plain(issues, text, /\bdifferent than\b/gi, plainMessage, 'different from');
+  plain(issues, text, /\bthe reason (?:is|was) because\b/gi, plainMessage,
+    (m) => m[0].replace(/because$/i, 'that'));
+  plain(issues, text, /\bthe reason why\b/gi, plainMessage, 'the reason');
+  plain(issues, text, /\bfirstly\b/gi, plainMessage, 'first');
+  plain(issues, text, /\bsecondly\b/gi, plainMessage, 'second');
+  plain(issues, text, /\bthirdly\b/gi, plainMessage, 'third');
+  plain(issues, text, /\balright\b/gi, plainMessage, 'all right');
 
   each(text, /[ \t]+([,.;:!?])/g, (match) => {
     add(issues, text, match.index, match.index + match[0].length, 'grammar', 'Spacing',
@@ -449,13 +522,15 @@ function prune(issues) {
 // Plain rewrites for common clichés. '' means the phrase is filler: cut it.
 // Phrases not listed keep the generic cut suggestion.
 const SLOP_REPLACEMENTS = {
-  'let that sink in': '',
-  'let that sink in for a moment': '',
-  'let that sink in for a second': '',
+  'let that sink in': 'consider that',
+  'let that sink in for a moment': 'consider that',
+  'let that sink in for a second': 'consider that',
   'in the grand scheme of things': '',
-  'the bottom line': '',
-  'the future is now': '',
-  'the future is here': '',
+  'the bottom line': 'the main point',
+  'the bottom line is': 'the main point is',
+  'bottom line': 'main point',
+  'the future is now': 'this is happening now',
+  'the future is here': 'this is happening now',
   'in case you needed to hear this': '',
   "it's a marathon, not a sprint": '',
   'done is better than perfect': '',
@@ -499,6 +574,25 @@ const SLOP_REPLACEMENTS = {
   'a welcome respite': 'a welcome break',
   'strikes a balance between': 'balances',
   'a breeze to': 'easy to',
+  'a game-changer': 'a big change',
+  'game-changer': 'big change',
+  'game-changing': 'important',
+  'a testament to': 'a sign of',
+  'in the midst of': 'during',
+  'without a doubt': 'clearly',
+  'at first glance': 'at first',
+  'a closer look at': 'look at',
+  'in a nutshell': 'in short',
+  'a wide range of': 'many',
+  'a multitude of': 'many',
+  'a wealth of': 'a lot of',
+  'more than just a': 'not just a',
+  'highlight the importance of': 'show the importance of',
+  'highlights the importance of': 'shows the importance of',
+  'highlighting the importance of': 'showing the importance of',
+  'underscore the importance of': 'show the importance of',
+  'underscores the importance of': 'shows the importance of',
+  'underscoring the importance of': 'showing the importance of',
   "we're excited to announce": "we're announcing",
   "we're thrilled to announce": "we're announcing",
   "we're delighted to announce": "we're announcing",
@@ -529,10 +623,15 @@ export function findIssues(text, slop) {
       if (covered) continue;
       const phrase = text.slice(match.from, match.to).trim();
       if (!phrase) continue;
-      const key = phrase.replaceAll('’', "'").toLowerCase();
+      const key = cleanPhrase(phrase);
       // "Here's the thing I bought…" is literal; the rhetorical use is
       // followed by punctuation or a capitalised clause, not a lowercase one.
       if (key === "here's the thing" && /^[A-Za-z]/.test(text.slice(match.to).trimStart())) continue;
+      // Judge the sentence, not the whole paragraph: short sentences are
+      // noisy, while a long sentence gives a stock phrase room to stand out.
+      const words = wordCount(sentenceAt(text, match.from, match.to));
+      if (words <= 7 && SOFT_PHRASES.has(key)) continue;
+      if (words <= 5 && (match.depth || 1) <= 2 && !STRONG_PHRASES.has(key)) continue;
       // Lookup order: hand-curated dict, generated replacements for the whole
       // phrase list, general pattern transforms, then the generic cut.
       const value = key in SLOP_REPLACEMENTS ? SLOP_REPLACEMENTS[key]
@@ -549,7 +648,7 @@ export function findIssues(text, slop) {
       } else {
         issues.push({
           from: match.from, to: match.to, kind: 'slop', title: 'AI cliché',
-          message: `“${phrase}” is on the Proofline cliché list. Try your own wording.`,
+          message: `“${phrase}” is on the Proofline cliché list. Rewrite the sentence or choose your own wording.`,
           replacements: [], remove: true, text: text.slice(match.from, match.to),
         });
       }
