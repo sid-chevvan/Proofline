@@ -80,6 +80,86 @@ export const EXTRA_PHRASES = [
   'nestled in the heart of',
 ];
 
+const cleanPhrase = (phrase) => norm(phrase).replace(/\s+/g, ' ').trim();
+
+// Normal English that also appears in the mined lists. These are only worth a
+// note in a longer sentence, where the context makes the stock phrase clear.
+export const SOFT_PHRASES = new Set([
+  'in the midst of', 'amidst the', 'at first glance', 'without a doubt',
+  'a closer look at', 'the question remains', 'one thing is clear',
+  'a sense of belonging', 'the intersection of', 'at the intersection of',
+  'at the crossroads of', 'the beauty of', 'is no exception',
+  'in stark contrast', 'more than ever', 'now more than ever', 'here to stay',
+  'in a nutshell', 'the short answer', 'the long answer', 'short answer',
+  'long answer', 'the truth is', 'the reality is', 'the problem is',
+  'the answer is', 'the key is', 'the takeaway', 'the key takeaway',
+  'the best part', 'the good news', 'the bad news', 'the bottom line',
+  'bottom line', 'the key is to', 'a wide range of', 'a multitude of',
+  'a wealth of', 'a large number of', 'a great deal of', 'a majority of',
+].map(cleanPhrase));
+
+// High-signal phrases that are still worth flagging in a short sentence.
+export const STRONG_PHRASES = new Set([
+  ...EXTRA_PHRASES,
+  'a game-changer', 'game-changer', 'game-changing', 'a double-edged sword',
+  'a stark reminder', 'a testament to', 'a myriad of', 'a plethora of',
+  "in today's fast-paced world", "in today's digital age",
+  'it is important to note that', "it's important to note that",
+  'it is worth noting that', 'needless to say', 'at the end of the day',
+  'unlock the power', 'unlock the potential', 'let that sink in',
+].map(cleanPhrase));
+
+// Common stock phrases that have a short, plain replacement. The review card
+// offers the replacement first, so Tab never leaves a sentence with a hole.
+export const SLOP_REPLACEMENTS = new Map([
+  ['let that sink in', 'consider that'],
+  ['let that sink in for a moment', 'consider that'],
+  ['let that sink in for a second', 'consider that'],
+  ['a game-changer', 'a big change'],
+  ['game-changer', 'big change'],
+  ['game-changing', 'important'],
+  ['a double-edged sword', 'a trade-off'],
+  ['a stark reminder', 'a clear reminder'],
+  ['a testament to', 'a sign of'],
+  ['the bottom line', 'the main point'],
+  ['the bottom line is', 'the main point is'],
+  ['bottom line', 'main point'],
+  ['at the end of the day', 'ultimately'],
+  ['in the midst of', 'during'],
+  ['without a doubt', 'clearly'],
+  ['at first glance', 'at first'],
+  ['a closer look at', 'look at'],
+  ['in a nutshell', 'in short'],
+  ['more than ever', 'now'],
+  ['here to stay', 'lasting'],
+  ['a wide range of', 'many'],
+  ['a multitude of', 'many'],
+  ['a wealth of', 'a lot of'],
+  ['a large number of', 'many'],
+  ['a great deal of', 'much'],
+  ['a majority of', 'most'],
+  ['a significant leap forward', 'a big step forward'],
+  ['a world of possibilities', 'many options'],
+  ['the future is now', 'this is happening now'],
+  ['the future is here', 'this is happening now'],
+  ['level up your', 'improve your'],
+  ['a win-win situation', 'a good result for everyone'],
+  ['a treasure trove of', 'a lot of'],
+  ['hidden gem', 'great find'],
+  ['a hidden gem', 'a great find'],
+  ['bustling metropolis', 'busy city'],
+  ['nestled in the heart of', 'in the center of'],
+  ['at the forefront of', 'leading'],
+  ['more than just a', 'not just a'],
+  ['highlight the importance of', 'show the importance of'],
+  ['highlights the importance of', 'shows the importance of'],
+  ['highlighting the importance of', 'showing the importance of'],
+  ['underscore the importance of', 'show the importance of'],
+  ['underscores the importance of', 'shows the importance of'],
+  ['underscoring the importance of', 'showing the importance of'],
+  ['a new era of', 'a new period of'],
+].map(([from, to]) => [cleanPhrase(from), to]));
+
 // Aho-Corasick over tokens, so a few thousand phrases match in microseconds.
 export function buildMatcher(lines) {
   const phrases = phrasesFrom([...lines, ...EXTRA_PHRASES]);
@@ -122,7 +202,7 @@ export function buildMatcher(lines) {
       for (let hit = node; hit && hit !== root; hit = hit.fail) {
         if (!hit.out) continue;
         for (const phrase of hit.out) {
-          found.push({ from: tokens[i - hit.depth + 1].from, to: tokens[i].to, phrase });
+          found.push({ from: tokens[i - hit.depth + 1].from, to: tokens[i].to, phrase, depth: hit.depth });
           if (firstOnly) return found;
         }
       }

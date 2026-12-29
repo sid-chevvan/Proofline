@@ -3,7 +3,7 @@
 # [![Proofline — a red squiggle under the word line](docs/assets/proofline.png)](https://proofline.iexdevs.com/)
 
 <p align="center">
-  <strong>A local, AI-free writing app for people who care how their words sound.</strong><br>
+  <strong>A local-first writing app for people who care how their words sound.</strong><br>
   Autofill, grammar and plain-language review, LaTeX, and the Proofline font, which underlines AI clichés.
 </p>
 

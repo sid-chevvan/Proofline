@@ -37,6 +37,7 @@ The checker covers common student-writing problems:
 - subject–verb agreement, including “he don’t”, “they was” and “I has”;
 - `a` / `an`, including vowel sounds such as “an hour”, “a university” and “an honest answer”;
 - `then` / `than` and common contractions;
+- common word mix-ups such as “your welcome”, “there going”, “less people” and “amount of people”;
 - repeated words, missing apostrophes and spacing around punctuation;
 - wordy phrases and plain-language alternatives;
 - AI clichés and stock phrases.
@@ -45,15 +46,25 @@ Grammar and style issues are underlined in the draft. Spelling is separate: pres
 
 To turn the proofreader off, open the command palette and choose **Plain-language check**.
 
+## Rewrite a sentence
+
+Press `Ctrl+Shift+Enter`, or choose **Rewrite sentence** in the review card. The card offers three styles: **Rewrite** for clear plain English, **Shorter** to cut the sentence down and **Simpler** for easier words.
+
+The first use downloads an on-device model once. After that it runs from the browser cache. Your text is never sent to a server. The card shows the original and the rewrite side by side, with changed words marked in rounded sky blue. Choose **Replace** to accept, **Try again** to resample, or **Copy** to keep the text elsewhere. A replaced sentence glows sky blue for a moment, then fades.
+
+The rewriter uses SmolLM2-360M-Instruct and runs a local phrase cleanup before and after it. It refuses output that drops numbers, names or too much of the original meaning, and falls back to the phrase rules when the model output is weak. Short sentences that already read clearly are left alone, so the tool does not rewrite every small sentence. If the result still sounds off, choose **Try again**.
+
 ## Privacy
 
-Autofill and grammar review use files and drafts stored on your device. They do not call a remote model. The desktop app can expose a local MCP server to AI agents, but that server is opt-in, listens on `127.0.0.1` only, and requires the private token shown in the app's **AI agents** dialog.
+Autofill and grammar review use files and drafts stored on your device. They do not call a remote model. The optional sentence rewriter downloads its model once from Hugging Face, then runs locally in the browser; your text is never sent. The desktop app can expose a local MCP server to AI agents, but that server is opt-in, listens on `127.0.0.1` only, and requires the private token shown in the app's **AI agents** dialog.
 
 ## For contributors
 
 The rules live in `playground/app/writing-rules.mjs`. Each rule returns an issue with a source range, a category, a short explanation and one or more replacements. `findIssues` combines those rules with the cliché matcher from `playground/app/slop.mjs` and removes overlapping issues.
 
 Autofill lives in `playground/app/autofill.mjs` and `playground/app/Autofill.js`. The model is a small, private n-gram completion model; `complete` ranks candidates and removes clichés before a suggestion is shown.
+
+The rewriter lives in `playground/app/rewrite.mjs` (phrase rules, cleanup and meaning checks), `playground/app/rewrite-prompt.mjs` (model prompts) and `playground/app/Rewrite.js`. The worker in `playground/rewrite/worker.js` loads SmolLM2-360M-Instruct with Transformers.js; `playground/assets.mjs` copies the runtime and credits into `public/rewrite/`. The model downloads on first use and stays in the browser cache.
 
 Run the writing tests from `playground/`:
 

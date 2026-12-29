@@ -197,3 +197,47 @@
 /* Row buttons appear on hover; never let that flash a horizontal scrollbar. */
 .files { overflow-x: hidden; }
 .file-row { min-width: 0; }
+
+
+.workspace .toast {
+  position: fixed;
+  right: max(18px, env(safe-area-inset-right));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  max-width: min(360px, calc(100vw - 36px));
+  padding: 11px 13px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--page) 92%, #38bdf8 8%);
+  color: var(--ink);
+  box-shadow: 0 14px 38px #14152626;
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  animation: toast-in 180ms var(--ease), toast-out 180ms var(--ease) 2.8s forwards;
+  pointer-events: none;
+}
+.workspace .toast::before {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #38bdf8;
+  box-shadow: 0 0 0 3px #38bdf81f;
+}
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(8px) scale(.98); }
+}
+@keyframes toast-out {
+  to { opacity: 0; transform: translateY(6px) scale(.98); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace .toast { animation: none; }
+}
+@media print {
+  .workspace .toast { display: none; }
+}

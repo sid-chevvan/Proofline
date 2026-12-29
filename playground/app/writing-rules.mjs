@@ -1,7 +1,25 @@
 // High-precision grammar and plain-language checks. Everything runs on the
 // text of one block at a time, so a suggestion can never escape its paragraph.
 
+import { SLOP_REPLACEMENTS, SOFT_PHRASES, STRONG_PHRASES } from './slop.mjs';
+
+const cleanPhrase = (phrase) => phrase.toLowerCase().replaceAll('’', "'").replace(/\s+/g, ' ').trim();
+const wordCount = (text) => (text.match(/[\p{L}\p{N}][\p{L}\p{N}'’\-]*/gu) || []).length;
+const sentenceAt = (text, from, to) => {
+  let start = 0;
+  let end = text.length;
+  for (let i = from - 1; i >= 0; i--) {
+    if (/[.!?…]/.test(text[i]) && (!text[i + 1] || /\s/.test(text[i + 1]))) { start = i + 1; break; }
+  }
+  for (let i = to; i < text.length; i++) {
+    if (/[.!?…]/.test(text[i]) && (!text[i + 1] || /\s/.test(text[i + 1]))) { end = i + 1; break; }
+  }
+  return text.slice(start, end);
+};
+
 const ALLOWED_DUPLICATES = new Set(['had', 'that', 'very', 'really', 'no', 'so', 'bye', 'ha', 'yay']);
+const COUNT_NOUNS = 'people|persons|items|things|reasons|ways|options|tools|words|sentences|examples|questions|answers|problems|solutions|steps|tasks|files|drafts|errors|issues|changes|features|users|customers|students|teachers|books|pages|lines|rules|ideas|projects|teams|members|places|countries|cities|schools|jobs|days|weeks|months|years|times|hours|minutes|seconds';
+const PLURAL_AFTER_THERE = 'many|several|few|both|multiple|numerous|two|three|four|five|six|seven|eight|nine|ten|a few|a number of';
 const PARTICIPLES = {
   went: 'gone', saw: 'seen', came: 'come', became: 'become', ran: 'run',
   did: 'done', ate: 'eaten', wrote: 'written', took: 'taken', gave: 'given',
@@ -74,8 +92,10 @@ const plainMessage = (before, after) => after
 function grammar(issues, text, re, title, message, replacement) {
   each(text, re, (match) => {
     const value = typeof replacement === 'function' ? replacement(match) : replacement;
-    if (!value || value.toLowerCase() === match[0].toLowerCase()) return;
-    add(issues, text, match.index, match.index + match[0].length, 'grammar', title, message, [value]);
+    if (!value) return;
+    const next = keepCase(match[0], value);
+    if (next.toLowerCase() === match[0].toLowerCase()) return;
+    add(issues, text, match.index, match.index + match[0].length, 'grammar', title, message, [next]);
   });
 }
 
@@ -155,6 +175,58 @@ function rules(text) {
     add(issues, text, match.index, match.index + match[0].length, 'grammar', 'Apostrophe',
       'Add the apostrophe.', [replacement]);
   });
+
+  grammar(issues, text, /\birregardless\b/gi, 'Common word',
+    'Use “regardless.”', () => 'regardless');
+  grammar(issues, text, /\bsupposably\b/gi, 'Common word',
+    'Use “supposedly.”', () => 'supposedly');
+  grammar(issues, text, /\bexpresso\b/gi, 'Common word',
+    'Use “espresso.”', () => 'espresso');
+  grammar(issues, text, /\bconversate\b/gi, 'Common word',
+    'Use “converse.”', () => 'converse');
+  grammar(issues, text, /\borientate\b/gi, 'Common word',
+    'Use “orient.”', () => 'orient');
+  grammar(issues, text, /\bon accident\b/gi, 'Common word',
+    'Use “by accident.”', () => 'by accident');
+  grammar(issues, text, /\byour[ \t]+(welcome|right|the|a)\b/gi,
+    'Your or you’re', 'Use “you’re” for “you are.”',
+    (m) => `you’re ${m[1]}`);
+  grammar(issues, text, /\byour[ \t]+(going|coming|trying|planning|looking)[ \t]+to\b/gi,
+    'Your or you’re', 'Use “you’re” for “you are.”',
+    (m) => `you’re ${m[1]} to`);
+  grammar(issues, text, /\byour[ \t]+working[ \t]+on\b/gi,
+    'Your or you’re', 'Use “you’re” for “you are.”',
+    () => 'you’re working on');
+  grammar(issues, text, /\b(there|their)[ \t]+(going|coming|trying|planning|looking)[ \t]+to\b/gi,
+    'There or they’re', 'Use “they’re” for “they are.”',
+    (m) => `they’re ${m[2]} to`);
+  grammar(issues, text, /\b(there|their)[ \t]+working[ \t]+on\b/gi,
+    'There or they’re', 'Use “they’re” for “they are.”',
+    () => 'they’re working on');
+  grammar(issues, text, new RegExp(`\\b(there|here)(['’]s| is)[ \\t]+(${PLURAL_AFTER_THERE})\\b`, 'gi'),
+    'There is / there are', 'Use “there are” with a plural.',
+    (m) => `${m[1]} are ${m[3]}`);
+  grammar(issues, text, /\b(these|those)[ \t]+kind[ \t]+of\b/gi, 'These kind of',
+    'Use “kinds” with “these” or “those.”', (m) => `${m[1]} kinds of`);
+  grammar(issues, text, new RegExp(`\\bless[ \\t]+(${COUNT_NOUNS})\\b`, 'gi'), 'Fewer / less',
+    'Use “fewer” with countable nouns.', (m) => `fewer ${m[1]}`);
+  grammar(issues, text, new RegExp(`\\bamount of[ \\t]+(${COUNT_NOUNS})\\b`, 'gi'), 'Amount or number',
+    'Use “number of” with countable nouns.', (m) => `number of ${m[1]}`);
+
+  plain(issues, text, /\bin regards to\b/gi, plainMessage, 'regarding');
+  plain(issues, text, /\bwith regards to\b/gi, plainMessage, 'regarding');
+  plain(issues, text, /\bbased off of\b/gi, plainMessage, 'based on');
+  plain(issues, text, /\bcase and point\b/gi, plainMessage, 'case in point');
+  plain(issues, text, /\bfirst come first serve\b/gi, plainMessage, 'first come, first served');
+  plain(issues, text, /\btry and\b/gi, plainMessage, 'try to');
+  plain(issues, text, /\bdifferent than\b/gi, plainMessage, 'different from');
+  plain(issues, text, /\bthe reason (?:is|was) because\b/gi, plainMessage,
+    (m) => m[0].replace(/because$/i, 'that'));
+  plain(issues, text, /\bthe reason why\b/gi, plainMessage, 'the reason');
+  plain(issues, text, /\bfirstly\b/gi, plainMessage, 'first');
+  plain(issues, text, /\bsecondly\b/gi, plainMessage, 'second');
+  plain(issues, text, /\bthirdly\b/gi, plainMessage, 'third');
+  plain(issues, text, /\balright\b/gi, plainMessage, 'all right');
 
   each(text, /[ \t]+([,.;:!?])/g, (match) => {
     add(issues, text, match.index, match.index + match[0].length, 'grammar', 'Spacing',
@@ -301,10 +373,20 @@ export function findIssues(text, slop) {
       if (covered) continue;
       const phrase = text.slice(match.from, match.to).trim();
       if (!phrase) continue;
+      // Judge the sentence, not the whole paragraph: short sentences are
+      // noisy, while a long sentence gives a stock phrase room to stand out.
+      const words = wordCount(sentenceAt(text, match.from, match.to));
+      const normalized = cleanPhrase(phrase);
+      if (words <= 7 && SOFT_PHRASES.has(normalized)) continue;
+      if (words <= 5 && (match.depth || 1) <= 2 && !STRONG_PHRASES.has(normalized)) continue;
+      const fix = SLOP_REPLACEMENTS.get(normalized);
+      const replacement = fix ? keepCase(phrase, fix) : '';
       issues.push({
         from: match.from, to: match.to, kind: 'slop', title: 'AI cliché',
-        message: `“${phrase}” is on the Proofline cliché list. Try your own wording.`,
-        replacements: [], remove: true, text: text.slice(match.from, match.to),
+        message: fix
+          ? `“${phrase}” → “${replacement}”. Plainer and more specific.`
+          : `“${phrase}” is on the Proofline cliché list. Rewrite the sentence or choose your own wording.`,
+        replacements: fix ? [replacement] : [], remove: false, text: text.slice(match.from, match.to),
       });
     }
   }

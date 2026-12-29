@@ -5,10 +5,10 @@ export const metadata = {
   title: 'Proofline',
   applicationName: 'Proofline',
   description:
-    'A local, AI-free writing app. Paste text to see which English clichés Proofline underlines. Everything stays on your device.',
+    'A local-first writing app. Paste text to see which English clichés Proofline underlines. Everything stays on your device.',
   openGraph: {
     title: 'Proofline',
-    description: 'A local, AI-free writing app that underlines AI clichés.',
+    description: 'A local-first writing app that underlines AI clichés.',
     url: 'https://proofline.iexdevs.com',
     siteName: 'Proofline',
     type: 'website',

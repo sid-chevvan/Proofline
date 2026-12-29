@@ -13,6 +13,10 @@
 - Clear grammar mistakes fix themselves while you write, including `a` / `an`, contractions, repeated words, subject–verb agreement, “could of”, `then` / `than`, spacing and common phrases. Each correction glows sky blue for a moment, then fades. Turn it off in the command palette with **Turn off grammar autofix**.
 - `Tab` on a misspelled word now accepts the top spelling suggestion, even before the suggestion card opens.
 - The review card shows a `Tab` hint, and grammar, style and spelling corrections share the same rounded highlight.
+- Whole-sentence rewrite: press `Ctrl+Shift+Enter`, or choose **Rewrite sentence** in the review card. Pick **Rewrite**, **Shorter** or **Simpler**. The optional on-device model downloads once and runs in the browser; your text is never sent to a server. Changes appear in a rounded sky-blue diff, and **Replace** glows the corrected sentence before it fades. The rewriter now uses SmolLM2-360M-Instruct, keeps more of your wording, rejects meaning changes and quietly falls back to the local phrase rules when the model output is weak.
+- Short sentences no longer get flagged for ordinary phrases such as “in the midst of” or “without a doubt”. Strong clichés are still marked, and common ones now offer a plain replacement such as “a game-changer” → “a big change” instead of deleting words.
+- More automatic grammar fixes: “irregardless”, “your welcome”, “there going”, “there’s many”, “less people”, “amount of people”, “these kind of”, “based off of”, “case and point”, “first come first serve”, “the reason is because” and similar high-confidence mistakes.
+- Rewriter setup has a clearer progress card with a spinning sparkle, a shimmering progress bar and a percentage. While it writes, a small animated dots row and skeleton preview show that work is happening. Short notices now appear as toasts in the bottom-right corner.
 
 ## 0.0.4
 

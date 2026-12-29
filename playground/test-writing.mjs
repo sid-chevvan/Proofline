@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs';
 import { buildMatcher } from './app/slop.mjs';
 import { findIssues } from './app/writing-rules.mjs';
 import { buildModel, complete, textFromJson } from './app/autofill.mjs';
+import { chooseRewrite, cleanRewrite, diffWords, sentenceRange, slopHits, validateRewrite } from './app/rewrite.mjs';
+import { messagesFor, promptFor } from './app/rewrite-prompt.mjs';
 
 const lines = [];
 for (const name of ['phrases.txt', 'cues.txt', 'mined.txt']) {
@@ -43,6 +45,32 @@ test('grammar rules are precise and preserve sentence case', () => {
   assert.deepEqual(grammarOnly('He were happy.'), [['He were', ['He was'], false]]);
 });
 
+test('grammar additions are high precision', () => {
+  assert.deepEqual(grammarOnly('Irregardless, your welcome.'), [
+    ['Irregardless', ['Regardless'], false],
+    ['your welcome', ['you’re welcome'], false],
+  ]);
+  assert.deepEqual(grammarOnly('There going to try and fix it.'), [
+    ['There going to', ['They’re going to'], false],
+    ['try and', ['try to'], false],
+  ]);
+  assert.deepEqual(grammarOnly("There's many reasons and less people."), [
+    ["There's many", ['There are many'], false],
+    ['less people', ['fewer people'], false],
+  ]);
+  assert.deepEqual(grammarOnly('The amount of people is high.'), [
+    ['amount of people', ['number of people'], false],
+  ]);
+  assert.deepEqual(grammarOnly('These kind of tools are useful.'), [
+    ['These kind of', ['These kinds of'], false],
+  ]);
+  assert.deepEqual(grammarOnly('We met Maya at the office.'), []);
+  assert.deepEqual(grammarOnly('The cat sat on the mat.'), []);
+  assert.deepEqual(grammarOnly('Their planning process is slow.'), []);
+  assert.deepEqual(grammarOnly('Your working hours are long.'), []);
+  assert.deepEqual(grammarOnly('Their going to win.'), [['Their going to', ['They’re going to'], false]]);
+});
+
 test('plain-language rules and the cliché list meet in one pass', () => {
   assert.deepEqual(fixes("In today's fast-paced world, we leverage tools."), [
     ["In today's fast-paced world", ['Today'], false],
@@ -52,6 +80,27 @@ test('plain-language rules and the cliché list meet in one pass', () => {
   assert.equal(slopOnly.length, 1);
   assert.equal(slopOnly[0].kind, 'slop');
   assert.equal(slopOnly[0].text, 'Let that sink in');
+});
+
+test('short sentences do not flag ordinary stock phrases as slop', () => {
+  assert.deepEqual(findIssues('In the midst of change.', slop), []);
+  assert.deepEqual(findIssues('Without a doubt this works.', slop), []);
+  assert.deepEqual(findIssues('The report covers 3 areas in 2024.', slop), []);
+  assert.equal(findIssues('This is a game-changer.', slop).length, 1);
+  assert.equal(findIssues('Let that sink in.', slop).length, 1);
+  assert.deepEqual(findIssues('This is fine. In the midst of change.', slop), []);
+  assert.deepEqual(findIssues('This is fine. Without a doubt this works.', slop), []);
+  assert.equal(findIssues('This is fine. This is a game-changer.', slop).length, 1);
+  const game = findIssues('This is a game-changer.', slop)[0];
+  assert.deepEqual(game.replacements, ['a big change']);
+  assert.equal(game.remove, false);
+  const cliche = findIssues('A hidden gem.', slop)[0];
+  assert.deepEqual(cliche.replacements, ['A great find']);
+  assert.equal(cliche.remove, false);
+  const sink = findIssues('Let that sink in.', slop)[0];
+  assert.deepEqual(sink.replacements, ['Consider that']);
+  assert.equal(sink.remove, false);
+  assert.equal(findIssues('An unheard phrase that is not in the list.', slop).length, 0);
 });
 
 const corpus = [
@@ -108,4 +157,80 @@ test('textFromJson keeps paragraphs readable', () => {
     ],
   });
   assert.equal(text, 'Hello world\nSecond\n');
+});
+
+test('rewrite cleanup removes the usual corporate slop', () => {
+  assert.equal(
+    cleanRewrite('In today’s fast-paced world, it is important to note that we must leverage our synergies in order to deliver a seamless experience.'),
+    'We must use teamwork to deliver a smooth experience.',
+  );
+  assert.equal(
+    cleanRewrite('Their going to utilize a plethora of tools to elevate the overall user experience.'),
+    'They’re going to use many tools to improve the user experience.',
+  );
+  assert.equal(
+    cleanRewrite('Our team is passionate about leveraging cutting-edge solutions to unlock unprecedented value for stakeholders.'),
+    'Our team wants to use new solutions to create value for the people involved.',
+  );
+  assert.equal(
+    cleanRewrite('The implementation of the new policy will facilitate a reduction in operational inefficiencies.'),
+    'The new policy will reduce waste.',
+  );
+  assert.equal(cleanRewrite('“A short, plain sentence.”'), 'A short, plain sentence.');
+  assert.equal(cleanRewrite('a apple and an user'), 'An apple and a user');
+  assert.equal(cleanRewrite('a MBA and an NASA team'), 'An MBA and a NASA team');
+  assert.equal(cleanRewrite("Sure, here's a revised version of your sentence:\n\nWe can."), 'We can.');
+  assert.equal(cleanRewrite('Sure, we can.'), 'Sure, we can.');
+});
+
+test('rewrite validation catches lost numbers and prompt echoes', () => {
+  assert.deepEqual(validateRewrite('The 2024 report covers 3 areas.', 'The report covers several areas.').warnings, ['Keep the numbers: 2024, 3']);
+  assert.equal(validateRewrite('A sentence.', 'Original: A sentence.').ok, false);
+  assert.equal(validateRewrite('A sentence.', '').ok, false);
+  assert.equal(validateRewrite('A sentence.', 'A sentence.').unchanged, true);
+  assert.deepEqual(slopHits('A seamless, robust solution.'), ['seamless', 'robust']);
+  assert.equal(
+    validateRewrite('We must leverage a apple to improve the seamless experience.', 'Apple is a good example of how to use a product.').ok,
+    false,
+  );
+});
+
+test('rewrite diff marks only changed words', () => {
+  assert.deepEqual(diffWords('We must use teamwork.', 'We should use teamwork.'), [
+    { type: 'same', text: 'We ' },
+    { type: 'del', text: 'must' },
+    { type: 'add', text: 'should' },
+    { type: 'same', text: ' use teamwork.' },
+  ]);
+});
+
+test('rewrite prompts stay short and task-specific', () => {
+  assert.match(promptFor('A sentence.'), /clear, plain English/);
+  assert.match(promptFor('A sentence.', 'shorter'), /Shorten/);
+  assert.match(promptFor('A sentence.', 'simpler'), /easier, common words/);
+  assert.deepEqual(messagesFor('A sentence.').map((message) => message.role), ['system', 'user']);
+});
+
+test('rewrite selection prefers clean output and falls back to rules', () => {
+  const original = 'In today’s fast-paced world, we must leverage our synergies in order to deliver a seamless experience.';
+  const sloppy = 'A seamless experience is achieved when we combine our strengths for customers.';
+  assert.equal(chooseRewrite(original, sloppy).text, 'We must use teamwork to deliver a smooth experience.');
+  assert.equal(chooseRewrite(original, "Here's a revised version of your sentence:").text, 'We must use teamwork to deliver a smooth experience.');
+  assert.equal(chooseRewrite('The cat sat on the mat.', 'A cat sat on a mat.').text, 'A cat sat on a mat.');
+});
+
+test('sentence range expands from the caret and keeps the sentence at the end', () => {
+  const text = 'One. Two. Three.';
+  const doc = {
+    content: { size: text.length },
+    resolve: () => ({
+      start: () => 0,
+      parent: { isTextblock: true, content: { size: text.length }, textBetween: () => text },
+    }),
+  };
+  assert.equal(sentenceRange(doc, 5).text, 'Two.');
+  assert.equal(sentenceRange(doc, 3).text, 'One.');
+  assert.equal(sentenceRange(doc, 4).text, 'One.');
+  assert.equal(sentenceRange(doc, text.length).text, 'Three.');
+  assert.equal(sentenceRange(doc, 0).text, 'One.');
 });

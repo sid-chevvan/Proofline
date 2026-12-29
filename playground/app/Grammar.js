@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { findIssues } from './writing-rules.mjs';
 import { loadSlop } from './slop.mjs';
 import { paintInk, rangeFor } from './ink';
-import { Lightbulb, X } from './Icons';
+import { Lightbulb, Sparkles, X } from './Icons';
 
 const autoKey = 'slop.grammar.auto';
 // Rules safe enough to apply while typing: one obvious wording, no judgement call.
@@ -12,6 +12,8 @@ const AUTO_TITLES = new Set([
   'A or an', 'Apostrophe', 'Spacing', 'Extra punctuation', 'Could of', 'Then or than',
   'A lot', 'Intensive purposes', 'Couldn’t care less', 'Between you and me',
   'Subject and verb', 'Past participle', 'There is / there are', 'Repeated word',
+  'Common word', 'Your or you’re', 'There or they’re', 'These kind of',
+  'Fewer / less', 'Amount or number',
 ]);
 const layers = ['.commands', 'dialog[open]', '.formula', '.problem-pop', '.spelling-menu', '.selection-tools'];
 const blocked = () => layers.some((selector) => {
@@ -425,6 +427,17 @@ export default function Grammar({ editor, enabled, edit, notice }) {
               </button>
             )}
             <button type="button" onClick={() => ignoreIssue.current?.(menu.issue)}>Ignore</button>
+          </div>
+          <div className="writing-rewrite">
+            <button type="button" onClick={() => {
+              const issue = menu.issue;
+              openKey.current = null;
+              setMenu(null);
+              document.dispatchEvent(new CustomEvent('slop-rewrite', { detail: { sentence: true, from: issue.from } }));
+            }}>
+              <Sparkles /> Rewrite sentence
+            </button>
+            <span>Whole sentence · local model</span>
           </div>
           {(menu.issue.replacements[0] || (menu.issue.remove && !menu.issue.replacements.length)) && (
             <p className="writing-tab"><kbd>Tab</kbd> {menu.issue.replacements[0] ? 'applies the first fix' : 'removes it'}</p>

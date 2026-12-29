@@ -50,6 +50,7 @@ import Assistant, { openAssistant } from './Acp';
 import Signal from './Signal';
 import Autofill from './Autofill';
 import Grammar from './Grammar';
+import Rewrite from './Rewrite';
 import { examples } from './examples';
 
 const extensions = [
@@ -833,9 +834,10 @@ function Writer({ doc, docs, edit, open, createChild, files, openDisk, remove, r
       <span className="count" title={text.length + ' characters'}>
         {words.toLocaleString('en-US')} {words === 1 ? 'word' : 'words'}{words > 120 && !doc.tex ? ` · ${Math.max(1, Math.round(words / 230))} min read` : ''}
       </span>
-      <span role="status" title={disk.path}>{notice || disk.name || (doc.saved && !files.home ? 'Local draft' : '')}</span>
+      <span role="status" title={disk.path}>{disk.name || (doc.saved && !files.home ? 'Local draft' : '')}</span>
       {!doc.tex && <Spelling editor={editor} enabled={doc.spell !== false} edit={edit} notice={setNotice} />}
       {!doc.tex && editor && <Grammar editor={editor} enabled={doc.proof !== false} edit={edit} notice={setNotice} />}
+      {!doc.tex && editor && <Rewrite editor={editor} notice={setNotice} />}
     </footer>
   );
   return (
@@ -878,6 +880,11 @@ function Writer({ doc, docs, edit, open, createChild, files, openDisk, remove, r
           </>
         )}
       </main>
+      {notice && (
+        <div className="toast" key={notice} role="status" aria-live="polite" aria-atomic="true">
+          {notice}
+        </div>
+      )}
     </>
   );
 }

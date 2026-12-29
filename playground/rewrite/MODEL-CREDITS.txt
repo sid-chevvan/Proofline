@@ -1,0 +1,20 @@
+Proofline sentence rewriter
+
+Model: SmolLM2-360M-Instruct
+Original model: https://huggingface.co/HuggingFaceTB/SmolLM2-360M-Instruct
+Copyright 2024 Hugging Face
+License: Apache License 2.0 (see SmolLM2-LICENSE.txt)
+
+Quantized ONNX conversion:
+https://huggingface.co/HuggingFaceTB/SmolLM2-360M-Instruct
+
+Runtime: Transformers.js by Hugging Face
+https://github.com/huggingface/transformers.js
+License: Apache License 2.0 (see Transformers.js-LICENSE.txt)
+
+ONNX Runtime Web by Microsoft
+https://github.com/microsoft/onnxruntime
+License: MIT (see ONNX-Runtime-LICENSE.txt)
+
+The model downloads once and runs in the browser with WebAssembly.
+No text is sent to a server.
