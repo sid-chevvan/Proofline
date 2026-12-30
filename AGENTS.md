@@ -27,6 +27,14 @@
   (paraphrases, UI strings, docs) and fix hits that aren't intentional mentions.
 - **When done, commit and push** (owner bypasses protected `main`). State plainly what
   is *not* done; never claim completion while a gated item is still outstanding.
+- **Never change the version number unless the owner says so.** Do not bump
+  `playground/package.json`, tag a release, or add changelog release sections on
+  your own initiative. When a release feels due, prompt the owner and ask — with
+  the proposed number and why — and wait for their answer.
+- **Explain in plain English alongside the technical detail.** Every summary to
+  the owner leads with a short plain-language block ("in plain English: …") that
+  a non-specialist can follow, with technical specifics after it. No jargon in
+  the plain block; no bare jargon walls anywhere.
 - The laptop GPU/CPU may be used at full capacity; parallelise independent work
   (CPU training/fits alongside GPU training/generation).
 
@@ -113,6 +121,11 @@ works, what was decided and why, and what to do next, from these files alone.
   `could’ve`, slang exempt in grammar + speller, emotion intensifiers exempt
   from filler cuts, long-sentence threshold 40 words. Verified against slang/
   formal/emotional sentences and RAID human texts (human noise 15.1→11.1/1000w).
+- **0.1.1 release bump (owner-directed):** `playground/package.json` 0.1.0→0.1.1
+  with `CHANGELOG.md` `## 0.1.1` section in the same commit, per release rules.
+  New standing human rules added same day: never change version numbers without
+  owner say-so (prompt and ask first), and lead summaries with a plain-English
+  block alongside technical detail.
 - Adversarial evaluation (RAID attack rows vs shipped models): homoglyph and
   zero-width attacks totally evaded ss01 (AUC 0.007/0.002) and homoglyph hurt
   MiniLM (0.41). Fixed by confusable/invisible-character normalization before

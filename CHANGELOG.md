@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.1.1
+
+### Writing
+- The font now underlines many more clichés (dozens of new phrases, from “take things to the next level” to “the challenge lies in”), with no extra false alarms on the test sets.
+- Cliché suggestions now come with a plain rewrite or a cut suggestion instead of just “try your own wording” — for example “a hidden gem” becomes “a lesser-known place”.
+- More Grammarly-style help: your/you’re, their/there and its/it’s confusion fixes, everyone/somebody agreement, capitalization for days and months, about thirty plainer rewrites (“in light of the fact that” → “because”, “purchase” → “buy”), filler-word cuts that keep feeling (“really love” is left alone), and optional flags for passive voice and very long sentences.
+- Tone is respected: contractions stay contractions (“wasn’t”, never “was not”), slang like “gonna” and “kinda” is never flagged, and formal writing keeps formal corrections.
+- Words dressed up with look-alike or invisible characters are flagged with a one-click cleanup that restores the real letters.
+- While the writing engines load, the footer shows “Engine downloading — NN%” with a progress bar, so a zero count is never mistaken for “no issues”.
+
+### Detectors
+- The passage scorers were retrained on a public benchmark with known-true labels (real human writing vs text from eleven AI programs). On a held-out slice they never trained on, the neural scorer's ranking rose from 0.928 to 0.964 AUC and the probability scorer's from 0.819 to 0.951, with far better recall at strict false-alarm limits. The font's main rank scorer was tested with several retrains and kept as-is because none beat it on the original tests.
+
+### App feel
+- Buttons and icons sit evenly inside their rounded containers on every window size; popups grow out of the button that opened them and can no longer run off-screen.
+- Dialogs return keyboard focus to the button that opened them, a “Skip to content” link is first in the tab order, and tooltips wait politely then follow the keyboard.
+- Quiet, soft interface sounds on clicks and saves (toggle in Appearance).
+
 ## 0.1.0
 
 ### Rebrand
