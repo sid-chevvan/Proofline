@@ -93,6 +93,7 @@ function rules(text) {
   });
 
   each(text, /\bi('m|'ve|'ll|'d|’m|’ve|’ll|’d)\b/gi, (match) => {
+    if (match[0][0] === 'I') return;
     add(issues, text, match.index, match.index + match[0].length, 'grammar', 'Pronoun I',
       'Write “I” for yourself.', [`I${match[1]}`]);
   });
@@ -157,6 +158,33 @@ function rules(text) {
 
   grammar(issues, text, /\b(more|less|rather|other|sooner|better|worse|greater|fewer)[ \t]+then\b/gi,
     'Then or than', 'Use “than” for comparisons.', (m) => `${m[1]} than`);
+
+  // Grammarly-style confusion pairs and agreement.
+  each(text, /\bits[ \t]+(a|an|the)\b/gi, (match) => {
+    add(issues, text, match.index, match.index + match[0].length, 'grammar', 'Its or it’s',
+      'Use “it’s” (it is) before an article.', [keepCase(match[0], `it’s ${match[1]}`)]);
+  });
+
+  grammar(issues, text, /\byour[ \t]+(welcome|going|coming|doing|being|having|getting|saying|thinking|looking|trying|working|waiting|hoping|asking|making|taking)\b/gi,
+    'Your or you’re', 'Use “you’re” (you are) before a verb.', (m) => `${m[0][0] === 'Y' ? 'You’re' : 'you’re'} ${m[1]}`);
+
+  grammar(issues, text, /\btheir[ \t]+(is|are|was|were)\b/gi, 'Their or there',
+    'Use “there” for existence, “their” for belonging.', (m) => `${m[0][0] === 'T' ? 'There' : 'there'} ${m[1]}`);
+  grammar(issues, text, /\bthere[ \t]+(going|coming|doing|getting|saying|thinking|looking|trying|working|waiting|hoping|asking|making|taking)\b/gi,
+    'Their or there', 'Use “they’re” (they are) before a verb.', (m) => `${m[0][0] === 'T' ? 'They’re' : 'they’re'} ${m[1]}`);
+
+  grammar(issues, text, /\b(everyone|everybody|someone|somebody|anyone|anybody|nobody)[ \t]+(are|were|have|do)\b/gi,
+    'Subject and verb', 'These indefinite pronouns take a singular verb.',
+    (m) => `${m[1]} ${({ are: 'is', were: 'was', have: 'has', do: 'does' })[m[2].toLowerCase()]}`);
+
+  grammar(issues, text, /\b(can|could|will|would|did|does|do|never|to)[ \t]+loose\b/gi,
+    'Loose or lose', '“Lose” is the verb; “loose” means not tight.', (m) => `${m[1]} lose`);
+
+  each(text, /\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|february|april|june|july|august|september|october|november|december)\b/gi, (match) => {
+    if (/^[A-Z]/.test(match[0])) return;
+    add(issues, text, match.index, match.index + match[0].length, 'grammar', 'Capitalization',
+      'Capitalize days and months.', [match[0][0].toUpperCase() + match[0].slice(1)]);
+  });
 
   grammar(issues, text, /\bfor all intensive purposes\b/gi, 'Intensive purposes',
     'The phrase is “for all intents and purposes.”', () => 'for all intents and purposes');
@@ -293,6 +321,65 @@ function rules(text) {
   plain(issues, text, /\brevolutioniz(e|es|ed|ing)\b/gi, plainMessage, (m) => ({ e: 'change', es: 'changes', ed: 'changed', ing: 'changing' })[m[1]]);
   plain(issues, text, /\bparadigm shift\b/gi, plainMessage, 'major change');
   plain(issues, text, /\bsynerg(y|ies)\b/gi, plainMessage, 'cooperation');
+
+  // Clarity: wordy phrases and nominalizations -> plain verbs or cuts.
+  plain(issues, text, /\bin light of the fact that\b/gi, plainMessage, 'because');
+  plain(issues, text, /\bwith reference to\b/gi, plainMessage, 'about');
+  plain(issues, text, /\bwith respect to\b/gi, plainMessage, 'about');
+  plain(issues, text, /\bin the case of\b/gi, plainMessage, 'for');
+  plain(issues, text, /\bfor the most part\b/gi, plainMessage, 'mostly');
+  plain(issues, text, /\bin spite of\b/gi, plainMessage, 'despite');
+  plain(issues, text, /\bon account of\b/gi, plainMessage, 'because of');
+  plain(issues, text, /\bas a result of\b/gi, plainMessage, 'because of');
+  plain(issues, text, /\b(has|have|had) an effect on\b/gi, plainMessage, (m) => ({ has: 'affects', have: 'affect', had: 'affected' })[m[1].toLowerCase()]);
+  plain(issues, text, /\bmake an effort to\b/gi, plainMessage, 'try to');
+  plain(issues, text, /\btake advantage of\b/gi, plainMessage, 'use');
+  plain(issues, text, /\btake into account\b/gi, plainMessage, 'consider');
+  plain(issues, text, /\b(reach|reached|reaches) a conclusion\b/gi, plainMessage, (m) => ({ reach: 'conclude', reached: 'concluded', reaches: 'concludes' })[m[1].toLowerCase()]);
+  plain(issues, text, /\b(conduct|conducts|conducted|conducting) (an?|the) (investigation|analysis|review|study|test|experiment)\b/gi, plainMessage,
+    (m) => ({ conduct: 'do', conducts: 'does', conducted: 'did', conducting: 'doing' })[m[1].toLowerCase()] + ' ' + m[2] + ' ' + m[3]);
+  plain(issues, text, /\bpurchas(e|es|ed|ing)\b/gi, plainMessage, (m) => ({ e: 'buy', es: 'buys', ed: 'bought', ing: 'buying' })[m[1]]);
+  plain(issues, text, /\battempt(s|ed|ing)?\b/gi, plainMessage, (m) => ({ '': 'try', s: 'tries', ed: 'tried', ing: 'trying' })[m[1] || '']);
+  plain(issues, text, /\bassit(s|ed|ing)?\b/gi, plainMessage, (m) => ({ '': 'help', s: 'helps', ed: 'helped', ing: 'helping' })[m[1] || '']);
+  plain(issues, text, /\binquir(e|es|ed|ing)\b/gi, plainMessage, (m) => ({ e: 'ask', es: 'asks', ed: 'asked', ing: 'asking' })[m[1]]);
+  plain(issues, text, /\bnumerous\b/gi, plainMessage, 'many');
+  plain(issues, text, /\bsufficient\b/gi, plainMessage, 'enough');
+  plain(issues, text, /\bapproximately\b/gi, plainMessage, 'about');
+  plain(issues, text, /\bcurrently\b/gi, plainMessage, 'now');
+  plain(issues, text, /\bpreviously\b/gi, plainMessage, 'before');
+  plain(issues, text, /\bsubsequently\b/gi, plainMessage, 'then');
+  plain(issues, text, /\bindicate(s|d)?\b/gi, plainMessage, (m) => ({ '': 'show', s: 'shows', d: 'showed' })[m[1] || '']);
+  plain(issues, text, /\bdemonstrat(e|es|ed|ing)\b/gi, plainMessage, (m) => ({ e: 'show', es: 'shows', ed: 'showed', ing: 'showing' })[m[1]]);
+  plain(issues, text, /\bvarious\b/gi, plainMessage, 'many');
+
+  // Filler adverbs: usually cuttable without loss.
+  for (const weak of ['very', 'really', 'literally', 'basically']) {
+    plain(issues, text, new RegExp(`\\b${weak}\\b`, 'gi'), (before) => `Cut “${before}”. It rarely adds meaning.`, '');
+  }
+  plain(issues, text, /\bi (think|believe|feel|guess) that\b/gi,
+    (before) => `Cut “${before}”. Say it straight.`, '');
+
+  // Passive voice: be-verb + participle. Suggestion only, no replacement.
+  const passiveRe = /\b(am|is|are|was|were|be|been|being|gets|got|get)(?:[ \t]+\w+ly)?[ \t]+([a-z]+)\b/gi;
+  const participles = new Set(('written done given taken made known shown seen built created found held kept sent told won paid met left read set put run broken chosen driven eaten forgotten hidden spoken stolen thrown brought bought caught taught thought understood designed approved decided developed published released announced reported produced required considered described defined measured calculated tested used located named called awarded granted offered provided given taken held found made known shown seen done written built created').split(' '));
+  const adjectives = new Set(['interested', 'excited', 'worried', 'surprised', 'pleased', 'satisfied', 'convinced', 'based', 'located', 'situated', 'married', 'divorced', 'concerned', 'confused', 'amazed', 'delighted', 'disappointed', 'embarrassed', 'frightened', 'scared', 'tired', 'bored', 'relaxed', 'prepared', 'ready', 'available', 'visible', 'possible', 'responsible', 'aware', 'sure', 'certain', 'happy', 'glad', 'sorry', 'afraid', 'alive', 'alone']);
+  each(text, passiveRe, (match) => {
+    const part = match[2].toLowerCase();
+    if (!participles.has(part) || adjectives.has(part)) return;
+    add(issues, text, match.index, match.index + match[0].length, 'style', 'Passive voice',
+      `Passive voice (“${match[0]}”). Name who did it, if you can.`, []);
+  });
+
+  // Long sentences.
+  for (const match of text.matchAll(/[^.!?\n]+[.!?]*/g)) {
+    const sentence = match[0];
+    const words = sentence.trim().split(/\s+/).filter(Boolean).length;
+    if (words > 28) {
+      const from = match.index + (sentence.length - sentence.trimStart().length);
+      add(issues, text, from, from + sentence.trim().length, 'style', 'Long sentence',
+        `Long sentence (${words} words). Consider splitting it.`, []);
+    }
+  }
 
   return issues;
 }

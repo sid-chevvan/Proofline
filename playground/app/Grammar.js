@@ -12,7 +12,7 @@ const AUTO_TITLES = new Set([
   'A or an', 'Apostrophe', 'Spacing', 'Extra punctuation', 'Could of', 'Then or than',
   'A lot', 'Intensive purposes', 'Couldn’t care less', 'Between you and me',
   'Subject and verb', 'Past participle', 'There is / there are', 'Repeated word',
-  'Capitalization', 'Pronoun I',
+  'Capitalization', 'Pronoun I', 'Its or it’s', 'Their or there',
 ]);
 const layers = ['.commands', 'dialog[open]', '.formula', '.problem-pop', '.spelling-menu', '.selection-tools'];
 const blocked = () => layers.some((selector) => {

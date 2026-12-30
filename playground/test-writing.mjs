@@ -55,6 +55,27 @@ test('plain-language rules and the cliché list meet in one pass', () => {
   assert.equal(slopOnly[0].text, 'Let that sink in');
 });
 
+test('confusion pairs, agreement, and clarity rewrites', () => {
+  assert.deepEqual(grammarOnly('its a cat'), [['its a', ['it’s a'], false]]);
+  assert.deepEqual(grammarOnly('Your welcome.'), [['Your welcome', ['You’re welcome'], false]]);
+  assert.deepEqual(grammarOnly('Their is a problem.'), [['Their is', ['There is'], false]]);
+  assert.deepEqual(grammarOnly('Everyone are here.'), [['Everyone are', ['Everyone is'], false]]);
+  assert.deepEqual(grammarOnly('We march on monday.'), [['monday', ['Monday'], false]]);
+  assert.deepEqual(grammarOnly('We conducted an investigation.'), [
+    ['conducted an investigation', ['did an investigation'], false],
+  ]);
+  assert.deepEqual(grammarOnly('In light of the fact that it rained, we stayed.'), [
+    ['In light of the fact that', ['Because'], false],
+  ]);
+  assert.deepEqual(grammarOnly('It was a very good result.'), [['very', [], true]]);
+  const passive = findIssues('The report was written by the committee.', null);
+  assert.equal(passive.length, 1);
+  assert.equal(passive[0].title, 'Passive voice');
+  assert.equal(passive[0].text, 'was written');
+  const long = findIssues('This sentence keeps going with example after example and clause followed by clause until it finally reaches a point far beyond what most readers can hold in mind at once today.', null);
+  assert.ok(long.some((i) => i.title === 'Long sentence'));
+});
+
 test('autocorrect rules: sentence capitalization and pronoun I', () => {
   assert.deepEqual(grammarOnly('the cat sat. then it slept.'), [
     ['t', ['T'], false],

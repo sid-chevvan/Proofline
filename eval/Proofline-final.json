@@ -1,5 +1,5 @@
 {
-  "sha256": "effbeeb1f8969d6d50fd8bafe8c623b54a27fdeb77b3f6c739c02ebf8d00dec7",
+  "sha256": "3e8ba45929e0dc0e49e4be487eeefdb3975a48946f09dd1764aeed9d9893994d",
   "misses": [],
   "final": [
     {
@@ -96,9 +96,9 @@
       "text": "As we navigate these uncertain times, communication remains essential.",
       "target": "As we navigate",
       "genre": "email",
-      "rendered": "As we navigate these uncertain times, communication remains essential.",
-      "partial": false,
-      "hit": false,
+      "rendered": "[As we navigate these uncertain times], communication remains essential.",
+      "partial": true,
+      "hit": true,
       "false_alarm": false
     },
     {
@@ -1041,9 +1041,9 @@
       "text": "Out of the box, the parser handles nested arrays.",
       "target": "Out of the box",
       "genre": "technical",
-      "rendered": "Out of the box, the parser handles nested arrays.",
-      "partial": false,
-      "hit": false,
+      "rendered": "[Out of the box,] the parser handles nested arrays.",
+      "partial": true,
+      "hit": true,
       "false_alarm": false
     },
     {
@@ -1804,5 +1804,5 @@
     }
   ],
   "meets_goal": true,
-  "ms_per_pass": 11.0
+  "ms_per_pass": 27.31
 }
