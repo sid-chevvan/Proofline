@@ -255,6 +255,12 @@ environment etc., “fast-paced” alone is cut, a fragment-only opener becomes
 offering a no-op. Also fixed in the same browser pass: primary-button labels
 rendered ink-on-ink in light themes (higher-specificity rules at the end of
 `writing.css`). Verified in Chrome: AFTER reads “Teams must adapt quickly.”
+Panel presentation (2026-12-30, owner request): the result is a single
+inline redline — deletions struck through in red, insertions highlighted in
+place (`Diff` in `Rewrite.js` renders all `diffWords` parts incl. `del`;
+it previously filtered deletions out) — with no Before/After blocks and no
+footer note (“Runs on this device…” removed; the loading phase still states
+the one-time download size).
 
 Suggestion UI (Grammarly-style, 2026-12-30): hovering any underlined span
 (grammar, style, or slop — everything `Grammar.js` paints) shows a preview

@@ -243,3 +243,10 @@ works, what was decided and why, and what to do next, from these files alone.
   “Today”, and when nothing changes the panel disables Replace (“Kept
   as-is”) rather than offering a no-op. Primary button labels (Replace /
   grammar-card fixes) are readable again in light themes.
+
+### 2026-12-30 — Rewrite panel as inline redline; footer removed
+
+- The rewrite result now reads as one redlined sentence (struck-through
+  deletions in red, highlighted insertions in place) instead of separate
+  Before/After blocks. The “Runs on this device…” footer note is removed
+  from the panel (the download size is still stated while loading).

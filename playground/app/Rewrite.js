@@ -9,10 +9,14 @@ import { findIssues } from './writing-rules.mjs';
 import { loadSlop } from './slop.mjs';
 
 function Diff({ before, after }) {
+  // Redline: one inline block — deletions struck through, insertions
+  // highlighted, unchanged text plain — instead of Before/After blocks.
   return (
     <p className="rewrite-diff">
-      {diffWords(before, after).filter((part) => part.type !== 'del').map((part, index) => (
-        part.type === 'add' ? <ins key={index}>{part.text}</ins> : <span key={index}>{part.text}</span>
+      {diffWords(before, after).map((part, index) => (
+        part.type === 'add' ? <ins key={index}>{part.text}</ins>
+          : part.type === 'del' ? <del key={index}>{part.text}</del>
+            : <span key={index}>{part.text}</span>
       ))}
     </p>
   );
@@ -363,9 +367,6 @@ export default function Rewrite({ editor, notice }) {
 
           {phase === 'ready' && (
             <>
-              <span className="rewrite-label">Before</span>
-              <p className="rewrite-original" title={original}>{original}</p>
-              <span className="rewrite-label">After</span>
               <Diff before={original} after={rewrite} />
               {unchanged && <p className="rewrite-note">The engine kept this sentence. Try Shorter or Simpler.</p>}
               {warnings.map((warning) => <p className="rewrite-warn" key={warning}>{warning}</p>)}
@@ -380,10 +381,6 @@ export default function Rewrite({ editor, notice }) {
                 <button type="button" className="quiet" onClick={copy}><Copy /> Copy</button>
               </div>
             </>
-          )}
-
-          {(phase === 'ready' || phase === 'error') && (
-            <p className="rewrite-foot">Runs on this device. About {MODEL_SIZE} one-time setup. Check names, numbers and meaning.</p>
           )}
         </div>
       )}
