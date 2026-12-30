@@ -196,6 +196,13 @@ are suggestion-only and exempt when the next two words indicate emotion
 `audit_tone` runs on slang/formal/emotional sentences + RAID human texts
 (human issue rate 11.1/1000w vs machine 26.4/1000w after tuning).
 
+Web analytics (`layout.js`): Vercel Web Analytics + Speed Insights
+(`@vercel/analytics`, `@vercel/speed-insights`) render **only** when
+`NEXT_PUBLIC_VERCEL_ENV` is set and not `development` (Vercel deployments).
+Local builds and the desktop app never beacon — required by the on-device
+privacy promise. They still need the toggles enabled in the Vercel dashboard;
+the components no-op until then.
+
 Engine loading (`engine.mjs`): byte-weighted progress across slop model (104,452 B,
 streamed fetch in `slop.mjs`) and spelling dictionary (554,848 B, streamed in the
 worker with progress messages). Footer shows spinner + “Engine downloading — NN%”

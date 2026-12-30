@@ -121,6 +121,10 @@ works, what was decided and why, and what to do next, from these files alone.
   `could’ve`, slang exempt in grammar + speller, emotion intensifiers exempt
   from filler cuts, long-sentence threshold 40 words. Verified against slang/
   formal/emotional sentences and RAID human texts (human noise 15.1→11.1/1000w).
+- Vercel Web Analytics + Speed Insights added to the web layout, gated to
+  Vercel deployments only (`NEXT_PUBLIC_VERCEL_ENV`); local/desktop builds
+  never beacon, preserving the on-device privacy promise. Requires enabling
+  both in the Vercel dashboard to collect data.
 - **0.1.1 release bump (owner-directed):** `playground/package.json` 0.1.0→0.1.1
   with `CHANGELOG.md` `## 0.1.1` section in the same commit, per release rules.
   New standing human rules added same day: never change version numbers without

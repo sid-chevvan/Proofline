@@ -1,4 +1,10 @@
 import './style.css';
+import { Analytics } from '@vercel/analytics/next';
+import { SpeedInsights } from '@vercel/speed-insights/next';
+
+// Web analytics + speed insights only on Vercel deployments. Local and desktop
+// builds never beacon anywhere (the app promises on-device privacy).
+const onVercel = Boolean(process.env.NEXT_PUBLIC_VERCEL_ENV) && process.env.NEXT_PUBLIC_VERCEL_ENV !== 'development';
 
 export const metadata = {
   metadataBase: new URL('https://proofline.iexdevs.com'),
@@ -28,6 +34,7 @@ export default function Layout({ children }) {
       <body>
         <a className="ff-skip" href="#main">Skip to content</a>
         {children}
+        {onVercel && <><Analytics /><SpeedInsights /></>}
       </body>
     </html>
   );
