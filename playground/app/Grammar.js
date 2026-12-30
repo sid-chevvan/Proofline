@@ -385,15 +385,18 @@ export default function Grammar({ editor, enabled, edit, notice }) {
     };
     const onHover = (event) => {
       if (blocked() || openKey.current) return clearHover();
+      if (matchMedia('(pointer: coarse)').matches) return clearHover();
       const pos = view.posAtCoords({ left: event.clientX, top: event.clientY });
-      const issue = pos && issues.current.find((i) => i.from <= pos.pos && i.to >= pos.pos
-        && (i.replacements[0] || i.remove));
+      const issue = pos && issues.current.find((i) => i.from <= pos.pos && i.to >= pos.pos);
       if (!issue) return clearHover();
       if (hoverKey.current === issue.key) return;
       try {
         const rect = rangeFor(view, issue.from, issue.to).getBoundingClientRect();
         const left = Math.max(8, Math.min(rect.left - 8, innerWidth - 300));
-        const style = rect.bottom + 72 < innerHeight
+        const estLines = Math.max(1, Math.ceil(((issue.text?.length || 0)
+          + (issue.replacements[0]?.length || issue.message?.length || 0) + 18) / 34));
+        const estHeight = 36 + estLines * 19;
+        const style = rect.bottom + estHeight + 8 < innerHeight
           ? { left, top: rect.bottom + 6 }
           : { left, bottom: innerHeight - rect.top + 6 };
         hoverKey.current = issue.key;
@@ -547,12 +550,18 @@ export default function Grammar({ editor, enabled, edit, notice }) {
       )}
       {preview && !menu && (
         <div className="writing-preview" style={preview.style} aria-hidden="true">
-          <s>{visibleSpace(preview.issue.text)}</s>
-          <span>→</span>
-          {preview.issue.replacements[0]
-            ? <strong>{visibleSpace(preview.issue.replacements[0])}</strong>
-            : <span className="writing-cut">Remove this</span>}
-          <span className="writing-preview-tab"><kbd>Tab</kbd> {preview.issue.replacements[0] ? 'to apply' : 'to remove'}</span>
+          {(preview.issue.replacements[0] || preview.issue.remove) ? (
+            <>
+              <s>{visibleSpace(preview.issue.text)}</s>
+              <span>→</span>
+              {preview.issue.replacements[0]
+                ? <strong>{visibleSpace(preview.issue.replacements[0])}</strong>
+                : <span className="writing-cut">Remove this</span>}
+              <span className="writing-preview-tab"><kbd>Tab</kbd> {preview.issue.replacements[0] ? 'to apply' : 'to remove'}</span>
+            </>
+          ) : (
+            <span className="writing-preview-note"><strong>{preview.issue.title}</strong> {preview.issue.message}</span>
+          )}
         </div>
       )}
     </>

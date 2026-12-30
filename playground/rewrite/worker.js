@@ -8,6 +8,7 @@ env.backends.onnx.wasm.wasmPaths = new URL('./', self.location.href).href;
 let generator;
 let loading;
 let lastProgress = -1;
+const fileProgress = new Map();
 
 const post = (message) => self.postMessage(message);
 
@@ -20,12 +21,21 @@ async function load() {
         dtype: 'q8',
         device: 'wasm',
         progress_callback: (event) => {
+          if (!event.file) return;
           if (event.status === 'progress' && event.total) {
-            const progress = Math.round((event.loaded / event.total) * 100);
-            if (progress !== lastProgress) {
-              lastProgress = progress;
-              post({ type: 'progress', file: event.file, progress });
-            }
+            fileProgress.set(event.file, { loaded: event.loaded || 0, total: event.total });
+          } else if (event.status === 'done' && fileProgress.has(event.file)) {
+            const f = fileProgress.get(event.file);
+            fileProgress.set(event.file, { loaded: f.total, total: f.total });
+          } else return;
+          let loaded = 0;
+          let total = 0;
+          for (const f of fileProgress.values()) { loaded += f.loaded; total += f.total; }
+          if (!total) return;
+          const progress = Math.max(lastProgress, Math.round((loaded / total) * 100));
+          if (progress !== lastProgress) {
+            lastProgress = progress;
+            post({ type: 'progress', file: event.file, progress });
           }
         },
       });

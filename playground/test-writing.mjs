@@ -46,8 +46,23 @@ test('grammar rules are precise and preserve sentence case', () => {
   assert.deepEqual(grammarOnly('If he were here, we would start.'), []);
   assert.deepEqual(grammarOnly('A NASA dataset is ready.'), []);
   assert.deepEqual(grammarOnly('A university and an hour'), []);
-  assert.deepEqual(grammarOnly('An historic result.'), []);
+  assert.deepEqual(grammarOnly('A historic result.'), []);
+  assert.deepEqual(grammarOnly('An historic result.'), [['An historic', ['A historic'], false]]);
   assert.deepEqual(grammarOnly('He were happy.'), [['He were', ['He was'], false]]);
+  // Noun uses of welcome/right are not autocorrected into you're.
+  assert.deepEqual(grammarOnly('Your welcome mat is by the door.'), []);
+  assert.deepEqual(grammarOnly('Your right hand hurts and your right to vote matters.'), []);
+  assert.deepEqual(grammarOnly('Your welcome.'), [['Your welcome', ['You’re welcome'], false]]);
+  // Reduplicated proper names are not "repeated words".
+  assert.deepEqual(grammarOnly('Walla Walla is in Washington.'), []);
+  assert.deepEqual(grammarOnly('the the cat'), [['the the', ['the'], false]]);
+  // Emotional intensifiers survive the filler cut.
+  assert.equal(findIssues('She is literally my favourite person in the whole world.', null)
+    .some((i) => i.text.toLowerCase().includes('literally')), false);
+  // Loose as verb before possessive object.
+  assert.deepEqual(grammarOnly('Loose your keys again?'), [['Loose your', ['Lose your'], false]]);
+  // No capitalization after ellipses.
+  assert.deepEqual(grammarOnly('I want to play... at the same time today.'), []);
 });
 
 test('grammar additions are high precision', () => {
@@ -168,9 +183,9 @@ test('clichés carry plain replacements or a cut suggestion', () => {
   const today = findIssues("In today's digital world, teams ship software every day now.", slop).find((i) => i.kind === 'slop');
   assert.deepEqual(today?.replacements, ['Today, in the digital world']);
   const article = findIssues("In this blog post, we'll embark on a journey into the topic of bees.", slop).find((i) => i.kind === 'slop');
-  assert.deepEqual(article?.replacements, ["In this blog post, we'll look at"]);
+  assert.deepEqual(article?.replacements, ['In this blog post covers']);
   const anythingElse = findIssues('Is there anything else I can help with today?', slop).find((i) => i.kind === 'slop');
-  assert.deepEqual(anythingElse?.replacements, ['Is there anything else']);
+  assert.deepEqual(anythingElse?.replacements, ['Something else I can do']);
   assert.ok(slop.has('This wouldn’t have been possible without you.'));
   // Generated replacement map fills phrases the hand dictionary does not cover.
   const withGenerated = buildMatcher(lines, { 'move the needle': 'change anything' });

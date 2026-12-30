@@ -36,6 +36,9 @@ const common = {
   succesful:'successful', publically:'publicly', refered:'referred', existance:'existence', occurence:'occurrence',
   independant:'independent', maintainance:'maintenance', calender:'calendar', wich:'which', whihc:'which',
   waht:'what', hte:'the', jsut:'just', realy:'really', probly:'probably', diffrent:'different', intresting:'interesting',
+  comming:'coming', writting:'writing', writen:'written', grammer:'grammar', exelent:'excellent',
+  recieved:'received', harras:'harass', amongstt:'amongst', colourr:'colour',
+  organisaion:'organisation', enviorment:'environment',
 };
 // The bundled dictionary is en-US: British spellings (colour, organisation,
 // amongst…) are missing and get flagged with nonsense suggestions. Accept a
@@ -46,12 +49,16 @@ const EXTRA = new Set([
   'mould', 'moulds', 'moulded', 'moulding', 'plough', 'ploughs', 'ploughed', 'ploughing',
   'draught', 'draughts', 'manoeuvre', 'manoeuvres', 'manoeuvred', 'manoeuvring',
   'ageing', 'queueing', 'mum', 'mums',
+  'defence', 'licence', 'offence', 'practise', 'sceptical', 'whisky', 'leant', 'spilt',
+  'spoilt', 'misspelt', 'manoeuvrable', 'greyed', 'greying', 'greyish', 'greys',
+  'fulfil', 'enrol', 'distil', 'instil', 'marvellous',
 ]);
 function correct(spell, word) {
   const w = word.replaceAll('’', "'");
   if (spell.correct(w)) return true;
   const lower = w.toLowerCase();
   if (EXTRA.has(lower)) return true;
+  if (lower.endsWith("'ve") && spell.correct(lower.slice(0, -3))) return true;
   const variants = [
     lower.replace(/our/g, 'or'),
     lower.replace(/isations/g, 'izations').replace(/isation/g, 'ization'),
@@ -61,6 +68,12 @@ function correct(spell, word) {
     lower.replace(/oe/g, 'e'),
     lower.replace(/re$/, 'er'),
     lower.replace(/logue$/, 'log'),
+    lower.replace(/ll(?=[aeiou])/g, 'l'),
+    lower.replace(/ll(ed|ing|er|est|ment|y)/g, 'l$1'),
+    lower.replace(/l$/, 'll'),
+    lower.replace(/ce$/, 'se'),
+    lower.replace(/se$/, 'ce'),
+    lower.replace(/^scept/, 'skept'),
   ];
   return variants.some((v) => v !== lower && spell.correct(v));
 }
@@ -97,6 +110,16 @@ function best(spell, word) {
     const stem = plain.slice(0, -k);
     if (spell.correct(stem)) pool.add(stem);
   }
+  // British forms of candidates + near EXTRA words, so a British typo can
+  // land on a British spelling ("colourr" -> "colour", not "color").
+  const britVariants = (s) => [
+    s.replace(/or(?=[aeiou]|$)/g, 'our'),
+    s.replace(/ization/g, 'isation').replace(/ize/g, 'ise'),
+    s.replace(/er$/, 're'),
+    s.replace(/gray/g, 'grey'),
+  ];
+  for (const s of [...pool]) for (const v of britVariants(s.toLowerCase())) if (v !== s) pool.add(v);
+  for (const extra of EXTRA) if (distance(lower, extra) <= 2) pool.add(extra);
   const key = plain.toLowerCase();
   const scored = [...pool].map((s) => {
     const t = s.toLowerCase();
@@ -119,7 +142,20 @@ self.onmessage = async ({data}) => {
       const errors = words.filter((w) => !correct(spell, w));
       self.postMessage({errors, id});
     } else if (fix) {
-      self.postMessage({fixes: Object.fromEntries(fix.map((w) => [w, best(spell, w)[0] || null])), id});
+      // Fix-all safety gate: only auto-apply a top suggestion that is a known
+      // common typo, or within one edit with the same first letter — and
+      // never a capitalised proper noun for a lowercase word.
+      const DENY_FIX = new Set(['cumming']);
+      const fixes = Object.fromEntries(fix.map((w) => {
+        const top = best(spell, w)[0] || null;
+        if (!top || DENY_FIX.has(top.toLowerCase())) return [w, null];
+        const known = Object.hasOwn(common, w.toLowerCase());
+        const safe = known || (distance(w.toLowerCase(), top.toLowerCase()) <= 1
+          && top[0].toLowerCase() === w[0].toLowerCase()
+          && !(/^[A-Z]/.test(top) && !/^[A-Z]/.test(w)));
+        return [w, safe ? top : null];
+      }));
+      self.postMessage({fixes, id});
     } else {
       self.postMessage({suggestions: best(spell, word).slice(0, 5), id});
     }

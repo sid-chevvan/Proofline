@@ -82,6 +82,8 @@
   position: fixed;
   z-index: 31;
   width: min(332px, 95vw);
+  max-height: min(78vh, 560px);
+  overflow-y: auto;
   background: var(--page);
   border: 1px solid var(--line);
   border-radius: 15px;
@@ -124,7 +126,9 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: 6px;
-  max-width: 300px;
+  max-width: min(300px, calc(100vw - 16px));
+  max-height: 220px;
+  overflow: hidden;
   padding: 7px 10px;
   background: var(--page);
   border: 1px solid var(--line);

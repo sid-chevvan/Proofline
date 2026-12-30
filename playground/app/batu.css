@@ -47,7 +47,7 @@
 .workspace .selection-tools > div, .workspace .block-tools { --r-out: 12px; --r-in: 6px; padding: calc(var(--r-out) - var(--r-in)) }
 
 /* --- Never out of bounds -------------------------------------------------- */
-.workspace :is(.popup, .select-menu, .context-menu, .spelling-menu, .commands, .organize, .problem-card, .formula, .ctx) {
+.workspace :is(.popup, .select-menu, .context-menu, .spelling-menu, .commands, .organize, .problem-card, .formula, .ctx, .writing-menu, .rewrite-card) {
   max-width: calc(100vw - 16px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
   max-height: calc(100dvh - 16px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
 }

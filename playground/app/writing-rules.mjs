@@ -40,7 +40,7 @@ const CONTRACTIONS = {
   shouldnt: 'shouldn’t', wouldnt: 'wouldn’t', mustnt: 'mustn’t', neednt: 'needn’t',
   aint: 'ain’t',
 };
-const VOWEL_SOUND_CONSONANT = /^(hour|honest|honor|honour|heir|herb|homage|historic)/i;
+const VOWEL_SOUND_CONSONANT = /^(hour|honest|honor|honour|heir|herb|homage)/i;
 const CONSONANT_SOUND_VOWEL = /^(uni|use|usu|uti|ure|ura|one|once|eu|ewe)/i;
 const UN_PREFIX_EXCEPTION = /^un(identif|intend|interest|import|inform|invit|install|insur|interrupt|impress|imagin|intellig|improved)/i;
 
@@ -135,6 +135,9 @@ function rules(text) {
 
   // Autocorrect-grade rules: one obvious fix, safe to apply while typing.
   each(text, /(^|[.!?]+["'’”\]]?[ \t]+)([a-z])/g, (match) => {
+    if (match.index === 0 && /^[a-z]\.[a-z]\./.test(text)) return;
+    const punct = match[1].match(/[.!?]+/)?.[0] || '';
+    if (/^\.+$/.test(punct) && punct.length > 1) return;
     const before = text.slice(Math.max(0, match.index - 32), match.index);
     if (/\b(e\.g|i\.e|etc|vs|mr|mrs|ms|dr|prof|fig|approx|dept|est)\.?$/i.test(before)) return;
     if (/\b[A-Za-z]\.?$/.test(before)) return; // initial, e.g. "J. smith"
@@ -155,6 +158,7 @@ function rules(text) {
 
   each(text, /\b([A-Za-z][A-Za-z'’\-]*)[ \t]+\1\b/gi, (match) => {
     if (ALLOWED_DUPLICATES.has(match[1].toLowerCase())) return;
+    if (/^[A-Z]/.test(match[1])) return;
     add(issues, text, match.index, match.index + match[0].length, 'grammar', 'Repeated word',
       `“${match[0]}” repeats a word.`, [match[1]]);
   });
@@ -219,7 +223,7 @@ function rules(text) {
   // Only unambiguous verb forms here: "your working/thinking/looking …" is
   // usually possessive ("your working hours"), so those need a following
   // "to"/"on" and are handled by the narrower rules below.
-  grammar(issues, text, /\byour[ \t]+(welcome|being|having)\b/gi,
+  grammar(issues, text, /\byour[ \t]+(being|having)\b/gi,
     'Your or you’re', 'Use “you’re” (you are) before a verb.', (m) => `${m[0][0] === 'Y' ? 'You’re' : 'you’re'} ${m[1]}`);
 
   grammar(issues, text, /\btheir[ \t]+(is|are|was|were)\b/gi, 'Their or there',
@@ -231,6 +235,8 @@ function rules(text) {
 
   grammar(issues, text, /\b(can|could|will|would|did|does|do|never|to)[ \t]+loose\b/gi,
     'Loose or lose', '“Lose” is the verb; “loose” means not tight.', (m) => `${m[1]} lose`);
+  grammar(issues, text, /\bloose[ \t]+(your|my|his|her|their|our)\b/gi,
+    'Loose or lose', '“Lose” is the verb; “loose” means not tight.', (m) => `lose ${m[1]}`);
 
   each(text, /\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|february|april|june|july|august|september|october|november|december)\b/gi, (match) => {
     if (/^[A-Z]/.test(match[0])) return;
@@ -267,9 +273,15 @@ function rules(text) {
     'Use “orient.”', () => 'orient');
   grammar(issues, text, /\bon accident\b/gi, 'Common word',
     'Use “by accident.”', () => 'by accident');
-  grammar(issues, text, /\byour[ \t]+(welcome|right|the|a)\b/gi,
+  grammar(issues, text, /\byour[ \t]+(the|a)\b/gi,
     'Your or you’re', 'Use “you’re” for “you are.”',
     (m) => `you’re ${m[1]}`);
+  // "welcome"/"right" are nouns in most contexts ("your welcome mat", "your
+  // right hand") — only flag the you-are sense, by what follows.
+  grammar(issues, text, /\byour[ \t]+welcome(?=[,.!?:]|$|[ \t]+(?:anytime|very|so)\b)/gi,
+    'Your or you’re', 'Use “you’re” for “you are.”', () => 'you’re welcome');
+  grammar(issues, text, /\byour[ \t]+right(?=[,.!?:]|$|[ \t]+(?:never|about|now)\b)/gi,
+    'Your or you’re', 'Use “you’re” for “you are.”', () => 'you’re right');
   grammar(issues, text, /\byour[ \t]+(going|coming|trying|planning|looking)[ \t]+to\b/gi,
     'Your or you’re', 'Use “you’re” for “you are.”',
     (m) => `you’re ${m[1]} to`);
@@ -480,10 +492,10 @@ function rules(text) {
   // "very"/"really" were removed 2026-12-30: on the untouched RAID holdout
   // they fired 3x more on human text than machine text (0.72/0.53 vs
   // 0.23/<0.20 per 1000w) — normal intensifiers, not slop signals.
-  const emotionWords = new Set(['love', 'hate', 'want', 'need', 'hope', 'wish', 'enjoy', 'appreciate', 'glad', 'happy', 'sad', 'miss', 'thank', 'like', 'prefer', 'worry', 'fear', 'care', 'mean', 'best', 'greatest', 'worst']);
+  const emotionWords = new Set(['love', 'hate', 'want', 'need', 'hope', 'wish', 'enjoy', 'appreciate', 'glad', 'happy', 'sad', 'miss', 'thank', 'like', 'prefer', 'worry', 'fear', 'care', 'mean', 'best', 'greatest', 'worst', 'favourite', 'favorite', 'amazing', 'incredible', 'screaming', 'crying', 'died', 'dead', 'laughing', 'laugh', 'terrified', 'wonderful', 'fantastic', 'perfect', 'awful', 'terrible', 'exhausted', 'starving', 'insane', 'ridiculous', 'unbelievable']);
   for (const weak of ['literally', 'basically']) {
     plain(issues, text, new RegExp(`\\b${weak}\\b`, 'gi'), (before) => `Cut “${before}”. It rarely adds meaning.`, (m) => {
-      const ahead = text.slice(m.index + m[0].length).trimStart().split(/\s+/).slice(0, 2)
+      const ahead = text.slice(m.index + m[0].length).trimStart().split(/\s+/).slice(0, 4)
         .map((w) => w.toLowerCase().replace(/[^a-z]/g, ''));
       return ahead.some((w) => emotionWords.has(w)) ? null : '';
     });
@@ -533,6 +545,26 @@ function prune(issues) {
 // Plain rewrites for common clichés. '' means the phrase is filler: cut it.
 // Phrases not listed keep the generic cut suggestion.
 export const SLOP_REPLACEMENTS = {
+  // Hand-verified meaning-preserving rewrites (2026-12-30 dictionary audit:
+  // generated versions inverted meaning or deleted the speaker's stance).
+  'one-size-fits-all': 'standard',
+  'remains a stark contrast': 'is a clear contrast',
+  'sorry for any inconvenience': 'sorry about the inconvenience',
+  'please accept my sincere apologies': 'please accept my apologies',
+  'cannot be overstated': 'is very important',
+  "can't be overstated": 'is hard to overstate',
+  'more than ever before': 'now',
+  'how are you leveraging ai in your daily workflow': 'how are you using ai at work',
+  'please let me know if this works for you': 'please tell me if this works for you',
+  'should you have any questions': 'if you have any questions',
+  'why?': '',
+  'exploring potential collaboration': 'looking at possible teamwork',
+  'comment below': 'add a comment below',
+  'fueling real impact': 'making a real difference',
+  'raised concerns about': 'expressed concerns about',
+  'create a meaningful impact': 'make a real difference',
+  'is a powerful reminder': 'is a strong reminder',
+  'i am excited to announce': 'i am announcing',
   'let that sink in': 'consider that',
   'let that sink in for a moment': 'consider that',
   'let that sink in for a second': 'consider that',
@@ -623,9 +655,9 @@ export function patternReplacement(phrase) {
   if (/^let's (dive|delve) into$/i.test(phrase)) return "let's look at";
   if (/^let's (dive|delve) in$/i.test(phrase)) return "let's start";
   // Template families whose members differ only in the slot words.
-  let m = phrase.match(/^(i|we)((?:'m|'re| am| are))?(?: (?:incredibly|beyond|so|very|really))? (?:excited|thrilled|delighted|pleased|proud) to (share|introduce|announce|invite you)$/i);
+  let m = phrase.match(/^(i|we)((?:'m|'re| am| are))?(?: (?:incredibly|beyond|so|very|really))? (?:excited|thrilled|delighted|pleased|proud) to (share|introduce|announce|invite you|unveil|present|launch)$/i);
   if (m) return `${m[1]}${m[2] || (m[1].toLowerCase() === 'we' ? "'re" : "'m")} ${m[3].toLowerCase() === 'invite you' ? 'inviting you' : 'announcing'}`;
-  m = phrase.match(/^(i|we) couldn't be more (?:\w+ )*(?:excited|thrilled|delighted|pleased|proud) to (share|introduce|announce|invite you)$/i);
+  m = phrase.match(/^(i|we) couldn't be more (?:\w+ )*(?:excited|thrilled|delighted|pleased|proud) to (share|introduce|announce|invite you|unveil|present|launch)$/i);
   if (m) return `${m[1]}${m[1].toLowerCase() === 'we' ? "'re" : "'m"} ${m[2].toLowerCase() === 'invite you' ? 'inviting you' : 'announcing'}`;
   if (/^it(?:'s| is) (?:also )?(?:crucial|vital|essential|important|worth)(?: to (?:note|remember|acknowledge|keep in mind)| noting| worth noting)?(?: that)?$/i.test(phrase)) return '';
   if (/^here's the (?:kicker|twist|reality|playbook|surprising part)$/i.test(phrase)) return '';
@@ -634,32 +666,33 @@ export function patternReplacement(phrase) {
   if (/^the reality is$/i.test(phrase)) return 'actually';
   if (/^in the world of$/i.test(phrase)) return 'in';
   m = phrase.match(/^in today's (.+)$/i);
-  if (m) return `today, in the ${m[1].replace(/\bfast-paced\s+/i, '').replace(/\blandscape\b/i, 'world')}`;
+  if (m) return `today, in the ${m[1]
+    .replace(/\b(?:fast-paced|ever-changing|rapidly changing|rapidly evolving|ever-evolving|increasingly|highly competitive|constantly evolving|constantly changing|always-changing)\s+/i, '')
+    .replace(/\blandscape\b/i, 'world')}`;
   if (/^please don't hesitate to reach out$/i.test(phrase)) return 'please reach out';
-  m = phrase.match(/^(i|we) trust this \w+ finds you well$/i);
-  if (m) return `${m[1]} hope you are well`;
-  if (/^i hope this \w+ finds you in great health$/i.test(phrase)) return "i hope you're well";
+  if (/^(i|we) trust this \w+ finds you well$/i.test(phrase)) return '';
+  if (/^i hope this \w+ finds you in great health$/i.test(phrase)) return '';
   m = phrase.match(/^(in this (?:article|blog post)), we'll (?:delve into|dive deep into|embark on a journey|take a deep dive into|explore the intricacies of|uncover the secrets)$/i);
-  if (m) return `${m[1]}, we'll look at`;
+  if (m) return `${m[1]} covers`;
   m = phrase.match(/^let's (?:dive|delve) into (.+)$/i);
-  if (m) return `let's look at ${m[1]}`;
+  if (m) return `let's look at ${m[1].replace(/game-changer/gi, 'big change')}`;
   m = phrase.match(/^let's explore how (.+)$/i);
   if (m) return `let's see how ${m[1]}`;
-  if (/^let's talk about the elephant in the room when it comes to$/i.test(phrase)) return "let's talk about";
+  if (/^let's talk about the elephant in the room when it comes to$/i.test(phrase)) return "let's discuss";
   if (/^let's address the elephant$/i.test(phrase)) return "let's address this";
-  m = phrase.match(/^as (your|our) (project|team) scales$/i);
-  if (m) return `as ${m[1]} ${m[2]} grows`;
-  if (/^to recap,$/i.test(phrase)) return 'in short,';
+  if (/^as (your|our) (project|team) scales$/i.test(phrase)) return '';
+  if (/^to recap,$/i.test(phrase)) return '';
   if (/^i'd be happy to help$/i.test(phrase)) return 'i can help';
   m = phrase.match(/^if there('s| is) anything else i can$/i);
   if (m) return `if there${m[1]} anything else`;
+  if (/^i am reaching out to share my excitement$/i.test(phrase)) return 'sharing this';
   if (/share my excitement$/i.test(phrase)) return phrase.replace(/share my excitement$/i, 'share this');
   m = phrase.match(/\brevolutioniz\w+ the way (we|you)$/i);
   if (m) return phrase.replace(/\brevolutioniz\w+ the way (we|you)$/i, `changing how ${m[1]}`);
   if (/leveraging$/i.test(phrase)) return phrase.replace(/leveraging$/i, 'using');
   if (/leverage this$/i.test(phrase)) return phrase.replace(/leverage this$/i, 'use this');
   if (/actionable insights/i.test(phrase)) return phrase.replace(/actionable insights/i, 'useful tips');
-  if (/^tag someone who needs to hear this today$/i.test(phrase)) return 'share this with someone';
+  if (/^tag someone who needs to hear this today$/i.test(phrase)) return 'share this';
   if (/^what's your biggest takeaway from this post$/i.test(phrase)) return 'what did you learn from this post';
   if (/^what if the secret to success isn't$/i.test(phrase)) return "what if success isn't";
   // Last audit-confirmed fallbacks (2026-12-30): truncated template fragments,
@@ -669,21 +702,22 @@ export function patternReplacement(phrase) {
   if (/^in the (?:fast-paced )?realm of$/i.test(phrase)) return 'in';
   m = phrase.match(/^i am reaching out to extend (my (?:sincere|heartfelt)|a warm)$/i);
   if (m) return `i am reaching out with ${m[1]}`;
-  if (/^i['’]m reaching out to extend$/i.test(phrase)) return "i'm writing to share";
+  if (/^i['’]m reaching out to extend$/i.test(phrase)) return "i'm sharing";
   if (/^here['’]s what didn['’]t$/i.test(phrase)) return '';
-  if (/^here['’]s what i discovered$/i.test(phrase)) return "here's what i found";
+  if (/^here['’]s what i discovered$/i.test(phrase)) return '';
   if (/^by the end of this comprehensive guide$/i.test(phrase)) return 'by the end of this guide';
-  if (/^by the end of this post, you['’]ll be (?:well-)?equipped(?: with the knowledge)?$/i.test(phrase)) return "by the end of this post, you'll know the basics";
-  if (/^by the end of this post, you['’]ll have a solid understanding$/i.test(phrase)) return "by the end of this post, you'll understand the topic";
+  if (/^by the end of this post, you['’]ll be (?:well-)?equipped(?: with the knowledge)?$/i.test(phrase)) return '';
+  if (/^by the end of this post, you['’]ll have a solid understanding$/i.test(phrase)) return '';
   if (/^couldn['’]t agree more, especially when it comes to$/i.test(phrase)) return 'agree completely, especially on';
   if (/^here['’]s how you can start implementing this today$/i.test(phrase)) return "here's how to start";
   if (/^here['’]s how you can turn this into a competitive advantage$/i.test(phrase)) return "here's how to gain an advantage";
   if (/^hit the link in bio to discover how$/i.test(phrase)) return 'see the link in bio to learn how';
   if (/^if this resonated with you, i['’]d love to hear$/i.test(phrase)) return 'if this helped you, tell me';
-  if (/^in conclusion, understanding the$/i.test(phrase)) return 'in conclusion, considering the';
+  if (/^in conclusion, understanding the$/i.test(phrase)) return 'in short, considering the';
   m = phrase.match(/^(in this (?:article|blog post)), we will (?:delve into|dive deep into|embark on a journey|take a deep dive into|explore the intricacies of|uncover the secrets)$/i);
-  if (m) return `${m[1]}, we will look at`;
+  if (m) return `${m[1]} covers`;
   if (/^please don['’]t hesitate to reach out should you$/i.test(phrase)) return 'please reach out if you';
+  if (/^ready to elevate your online presence$/i.test(phrase)) return 'ready to boost your visibility';
   m = phrase.match(/^ready to elevate your (.+)$/i);
   if (m) return `ready to improve your ${m[1]}`;
   if (/^remember, it['’]s not just about$/i.test(phrase)) return "remember, it's about more than";
@@ -694,7 +728,7 @@ export function patternReplacement(phrase) {
   if (/^what['’]s one lesson you['’]ve learned on your journey$/i.test(phrase)) return "what's one lesson you've learned";
   if (/^you don['’]t need more motivation, you need$/i.test(phrase)) return 'you need';
   if (/^as an ai language$/i.test(phrase)) return 'as a language';
-  if (/^is there anything else i$/i.test(phrase)) return 'is there anything else';
+  if (/^is there anything else i$/i.test(phrase)) return 'something else I can do';
   // Dictionary-audit families (2026-12-30): generated entries for these were
   // deleted for invented words; plain pattern forms take over.
   m = phrase.match(/^an? (?:robust|scalable|efficient) and (?:robust|scalable) (.+)$/i);
@@ -702,19 +736,87 @@ export function patternReplacement(phrase) {
   m = phrase.match(/^empower (\w+) to (.+)$/i);
   if (m) return `help ${m[1]} ${m[2]}`;
   m = phrase.match(/^empowers (\w+) to (.+)$/i);
-  if (m) return `helps ${m[1]} ${m[2]}`;
+  if (m) return `helps ${m[1]} ${m[2].replace(/make (?:informed|data-driven) decisions/i, 'decide with confidence')}`;
   m = phrase.match(/^empowering (\w+) to (.+)$/i);
-  if (m) return `helping ${m[1]} ${m[2]}`;
+  if (m) return `helping ${m[1]} ${m[2].replace(/make (?:informed|data-driven) decisions/i, 'decide with confidence')}`;
   m = phrase.match(/^enabling (\w+) to (.+)$/i);
-  if (m) return `letting ${m[1]} ${m[2]}`;
-  if (/^i hope this \w+ finds you well$/i.test(phrase)) return 'i hope you are well';
+  if (m) return `letting ${m[1]} ${m[2].replace(/make (?:informed|data-driven) decisions/i, 'decide with confidence')}`;
+  if (/^i hope this \w+ finds you well$/i.test(phrase)) return '';
   if (/^game changer$/i.test(phrase)) return 'big change';
-  if (/^as an ai language model$/i.test(phrase)) return 'as a language model';
+  if (/^as an ai language model$/i.test(phrase)) return 'as a model';
+  if (/^i am reaching out to express my (?:sincere |heartfelt )?(?:gratitude|appreciation)$/i.test(phrase)) return 'i am writing to thank you';
   m = phrase.match(/^i am reaching out to express my (.+)$/i);
-  if (m) return `i am reaching out to share my ${m[1]}`;
+  if (m) return `i am writing to share my ${m[1]}`;
   m = phrase.match(/^whether you are a seasoned (\w+) or a complete beginner$/i);
   if (m) return `whether you are an experienced ${m[1]} or a beginner`;
   if (/^in our fast-paced$/i.test(phrase)) return 'in our busy';
+  // Clean-v2 families (2026-12-30): plain swaps with common words only.
+  m = phrase.match(/^(leverages|leveraging|leverage|utilizes|utilize|utilizing|harnesses|harnessing|combines|integrates) (artificial intelligence|state-of-the-art)( to)?$/i);
+  if (m) {
+    const V = { leverages: 'uses', leveraging: 'using', leverage: 'use', utilizes: 'uses', utilize: 'use', utilizing: 'using', harnesses: 'uses', harnessing: 'using', combines: 'joins', integrates: 'adds' };
+    const verb = V[m[1].toLowerCase()];
+    if (verb) return m[2].toLowerCase() === 'state-of-the-art' ? verb : `${verb} ${m[2]}${m[3] || ''}`;
+  }
+  m = phrase.match(/^harnessing state-of-the-art (.+)$/i);
+  if (m) return `using the latest ${m[1]}`;
+  m = phrase.match(/^state-of-the-art (.+)$/i);
+  if (m) return `the latest ${m[1]}`;
+  if (/^now more than ever$/i.test(phrase)) return 'now';
+  if (/^hope this \w+ finds you well$/i.test(phrase)) return '';
+  if (/^hope you are doing well$/i.test(phrase)) return '';
+  if (/^elevate business business$/i.test(phrase)) return 'improve business';
+  m = phrase.match(/^elevate (.+)$/i);
+  if (m) return `improve ${m[1]}`;
+  if (/^continues to empower$/i.test(phrase)) return 'keeps helping';
+  m = phrase.match(/^the power of (.+)$/i);
+  if (m) return `the strength of ${m[1]}`;
+  m = phrase.match(/^i['’]m reaching out to extend (my (?:sincere|heartfelt)|a warm)$/i);
+  if (m) return `i'm reaching out with ${m[1]}`;
+  m = phrase.match(/^(i(?:'m| am)) reaching out to (?:sincerely |personally )?thank you$/i);
+  if (m) return `${m[1]} writing to thank you`;
+  if (/^i am reaching out to bring to your attention$/i.test(phrase)) return 'i am writing about';
+  if (/^i am reaching out to inquire about$/i.test(phrase)) return 'i am writing about';
+  m = phrase.match(/^i am reaching out to (\w+)$/i);
+  if (m) return 'i am writing about';
+  m = phrase.match(/^discussing (.+)$/i);
+  if (m) return `talking about ${m[1].replace(/synerg\w+/i, 'teamwork').replace(/collaborat\w+/i, 'teamwork')}`;
+  if (/^let me say that again$/i.test(phrase)) return 'let me restate that';
+  if (/^the future isn['’]t coming, it['’]s already here$/i.test(phrase)) return 'that day has arrived';
+  if (/^couldn['’]t be more excited$/i.test(phrase)) return "i'm very excited";
+  m = phrase.match(/^empowering (\w+) to$/i);
+  if (m) return `helping ${m[1]} to`;
+  if (/^i['’]m excited about the possibility$/i.test(phrase)) return "i'm excited about";
+  if (/^success isn['’]t about$/i.test(phrase)) return "success is more than";
+  m = phrase.match(/^in an? (?:era|age) of artificial intelligence$/i);
+  if (m) return 'today, with artificial intelligence';
+  if (/^in a world of artificial intelligence$/i.test(phrase)) return 'today, with artificial intelligence';
+  if (/^so, what are you waiting for$/i.test(phrase)) return 'so why wait';
+  if (/^what are you waiting for$/i.test(phrase)) return 'why wait';
+  if (/^let['’]s keep the conversation going in the comments$/i.test(phrase)) return "let's continue in the comments";
+  if (/^let['’]s keep the conversation going$/i.test(phrase)) return "let's continue";
+  if (/^as (your|our) (business|company|project|team) (grows|scales|evolves)$/i.test(phrase)) return '';
+  if (/^i (?:want|wanted) to take a moment to$/i.test(phrase)) return 'let me';
+  if (/^we would like to take a moment to$/i.test(phrase)) return 'let us';
+  if (/^this code snippet shows you how to$/i.test(phrase)) return 'this example shows how to';
+  if (/^about the possibility of working together$/i.test(phrase)) return 'about working together';
+  if (/^edge of your seat$/i.test(phrase)) return 'edge of the action';
+  if (/^here['’]s what this means for you and your business$/i.test(phrase)) return "here's what this means for you";
+  if (/^i imagine you['’]re always looking for ways to$/i.test(phrase)) return "you're probably looking for ways to";
+  if (/^if the timing isn['’]t quite right, no worries at all$/i.test(phrase)) return '';
+  if (/^if this isn['’]t a priority right now, i completely understand$/i.test(phrase)) return '';
+  if (/^if this isn['’]t in your wheelhouse, i['’]d appreciate$/i.test(phrase)) return 'if this is outside your area, thank you for';
+  if (/^isn['’]t just a buzzword$/i.test(phrase)) return 'is more than a buzzword';
+  if (/^sustainability isn['’]t just a buzzword, it['’]s$/i.test(phrase)) return "sustainability is more than a buzzword, it's";
+  if (/^thank you for sparking such an important conversation$/i.test(phrase)) return 'thank you for starting this conversation';
+  if (/^the good news is, it doesn['’]t have to be this way$/i.test(phrase)) return 'the good news is, there is another way';
+  if (/^the question isn['’]t whether you should, it['’]s how$/i.test(phrase)) return 'the real question is how';
+  if (/^what was once the stuff of science fiction$/i.test(phrase)) return 'what once seemed impossible';
+  if (/^whether you['’]re a small business owner or$/i.test(phrase)) return 'whether you run a small business or';
+  if (/^not only does it$/i.test(phrase)) return 'it does more than';
+  m = phrase.match(/^(i(?:'m| am)) writing to (?:sincerely |personally )?thank you$/i);
+  if (m) return `${m[1]} writing to thank you`;
+  if (/^in the age of artificial intelligence$/i.test(phrase)) return 'today, with artificial intelligence';
+  if (/^i am reaching out to explore potential synergies$/i.test(phrase)) return 'i am writing about possible teamwork';
   const ORG = {
     'as organizations navigate the': 'as organizations face',
     'as organizations continue to navigate': 'as organizations continue to operate in',

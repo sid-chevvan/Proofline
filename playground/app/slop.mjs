@@ -83,7 +83,8 @@ export const EXTRA_PHRASES = [
 // Phrases whose literal use is at least as common as the rhetorical one.
 // The font keeps them (its contextual rules are stricter); the editor drops
 // them so plain literal prose is not flagged.
-const EDITOR_EXCLUDE = new Set(['buckle up', 'read that again', 'the best part', 'the takeaway']);
+const EDITOR_EXCLUDE = new Set(['buckle up', 'read that again', 'the best part', 'the takeaway',
+  'moreover', 'moreover,', 'furthermore', 'furthermore,', 'additionally', 'additionally,']);
 
 const cleanPhrase = (phrase) => norm(phrase).replace(/\s+/g, ' ').trim();
 
@@ -121,7 +122,10 @@ export function buildMatcher(lines, replacements = null) {
   const replacementMap = {};
   if (replacements) {
     for (const [phrase, value] of Object.entries(replacements)) {
-      if (typeof value === 'string' && value) replacementMap[norm(phrase)] = value;
+      // Load-time guard: never offer a non-Latin-script "replacement".
+      if (typeof value === 'string' && value && !/[^\x00-\xFF’‘“”–—…]/.test(value)) {
+        replacementMap[norm(phrase)] = value;
+      }
     }
   }
   const phrases = phrasesFrom([...lines, ...EXTRA_PHRASES])
@@ -233,8 +237,8 @@ export function loadSlop() {
     try {
       const modelRes = await fetch('/slop-model.json');
       const replRes = await fetch('/replacements.json').catch(() => null);
-      const modelTotal = Number(modelRes.headers.get('content-length')) || 104452;
-      const replTotal = replRes ? (Number(replRes.headers.get('content-length')) || 400000) : 0;
+      const modelTotal = Number(modelRes.headers.get('content-length')) || 105490;
+      const replTotal = replRes ? (Number(replRes.headers.get('content-length')) || 484616) : 0;
       const allTotal = modelTotal + replTotal;
       let gotAll = 0;
       const model = await readJson(modelRes, (frac) => setEnginePart('slop', (gotAll + frac * modelTotal) / allTotal));

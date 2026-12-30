@@ -86,7 +86,7 @@ export default function Rewrite({ editor, notice }) {
       const job = bgPending.current.get(message.id);
       bgPending.current.delete(message.id);
       const choice = message.type === 'result' ? chooseRewrite(job.text, message.text, job.mode) : null;
-      cache.current.set(`${job.mode}\n${job.text}`, choice
+      cacheSet(`${job.mode}\n${job.text}`, choice
         ? { text: choice.text, warnings: choice.warnings, hits: choice.hits } : null);
       if (choice) {
         document.dispatchEvent(new CustomEvent('slop-rewrite-ready', {
@@ -110,7 +110,7 @@ export default function Rewrite({ editor, notice }) {
         setPhase('error');
         return;
       }
-      cache.current.set(`${modeRef.current}\n${originalRef.current}`,
+      cacheSet(`${modeRef.current}\n${originalRef.current}`,
         { text: choice.text, warnings: choice.warnings, hits: choice.hits });
       setRewrite(choice.text);
       setWarnings(choice.warnings);
@@ -126,12 +126,24 @@ export default function Rewrite({ editor, notice }) {
       const next = new Worker('/rewrite/worker.js', { type: 'module' });
       next.onmessage = (event) => handler.current?.(event.data || {});
       next.onerror = () => {
+        // Worker died: unwedge everything so the next request starts clean.
+        ready.current = false;
+        worker.current = null;
+        for (const job of bgPending.current.values()) {
+          cacheSet(`rewrite\n${job.text}`, null);
+        }
+        bgPending.current.clear();
         setError('The local writing engine could not start. Check your connection and try again.');
         setPhase('error');
       };
       worker.current = next;
     }
     return worker.current;
+  }
+
+  function cacheSet(key, value) {
+    cache.current.set(key, value);
+    while (cache.current.size > 200) cache.current.delete(cache.current.keys().next().value);
   }
 
   // Background pre-generation for flagged sentences. Only runs once the
@@ -151,8 +163,11 @@ export default function Rewrite({ editor, notice }) {
     const sentence = String(text || '').trim();
     if (sentence.length < 3 || sentence.length > 900) return;
     const key = `rewrite\n${sentence}`;
-    if (cache.current.has(key) || bgQueued.current.has(sentence)) return;
+    if (cache.current.get(key)) return;
+    if (cache.current.has(key)) cache.current.delete(key);
+    if (bgQueued.current.has(sentence)) return;
     if ([...bgPending.current.values()].some((job) => job.text === sentence)) return;
+    while (bgQueue.current.length > 20) bgQueued.current.delete(bgQueue.current.shift());
     bgQueue.current.push(sentence);
     bgQueued.current.add(sentence);
     pumpBg();

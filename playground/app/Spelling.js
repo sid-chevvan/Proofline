@@ -61,8 +61,9 @@ export default function Spelling({ editor, enabled, edit, notice }) {
     try { document.querySelector('.workspace')?.toggleAttribute('data-autofont', localStorage.getItem('slop.autofont') === '1'); } catch {}
   }, []);
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled) { setEnginePart('spelling', 1); return; }
     if (!CSS.highlights || !window.Highlight) {
+      setEnginePart('spelling', 1);
       editor.view.dom.spellcheck = true;
       return () => {editor.view.dom.spellcheck = false;};
     }

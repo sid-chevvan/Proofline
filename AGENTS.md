@@ -295,3 +295,27 @@ works, what was decided and why, and what to do next, from these files alone.
   standard-words-only prompt with a dictionary gate in validation;
   “rushy”/“rush-paced” denylisted. Coverage audit back to 8,698/8,698.
   The landscape opener now suggests “Today, in the digital world”.
+
+### 2026-12-30 — Full swarm pass: spelling, grammar, slop, UI paths, models
+
+- Four parallel audits (spelling/grammar, slop/replacements, UI paths,
+  model gates). Models: zero regressions — all font sets, fidelity and
+  typography byte-identical to baselines.
+- Spelling: British -ll- forms, defence/licence/sceptical class, double
+  contractions accepted; British candidates in suggestions; Fix-all gated
+  (no more nonsense insertions); known-typo map extended.
+- Grammar: “your welcome/right” narrowed by context (welcome mat / right
+  hand safe), reduplicated names protected, emotion exemption widened,
+  a-historic, ellipsis capitalization, loose+possessive.
+- Slop/replacements: 2 CJK values deleted (load-time non-Latin filter
+  added), 322 invented/abbreviated/dialect entries deleted and regenerated
+  under extended gates, 19 semantic inversions hand-written correctly,
+  pattern outputs reworked (exact self-loops gone), moreover/furthermore/
+  additionally editor-excluded. Coverage audit still 8,698/8,698.
+- UI paths: Tab double-fire fixed (stopImmediatePropagation), rewrite
+  worker crash unwedges queues, hover preview covers no-fix issues with
+  height-aware flip, menu/preview overflow caps, ghost-at-edge no longer
+  Tab-acceptable invisibly, engine footer no longer sticks when spelling
+  is off, rewrite download progress aggregates across files.
+- Verified: tests 21/21, coverage audit 100% + clean-v2 deletes 0, Chrome
+  checks for previews/amongst/pre-generation, build passes.

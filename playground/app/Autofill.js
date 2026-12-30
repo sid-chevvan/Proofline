@@ -77,7 +77,7 @@ export default function Autofill({ editor, docs, doc, examples }) {
       if (suppressed.current || view.composing || !slop.current) return hide();
       if (matchMedia('(pointer: coarse)').matches) return hide();
       if (blocked()) return hide();
-      if (editor.isActive('codeBlock') || editor.isActive('table') ||
+      if (editor.isActive('codeBlock') || editor.isActive('code') || editor.isActive('table') ||
           editor.isActive('listItem') || editor.isActive('taskItem')) return hide();
       const { from, to, empty } = editor.state.selection;
       if (!empty) return hide();
@@ -131,7 +131,7 @@ export default function Autofill({ editor, docs, doc, examples }) {
       if (event.key !== 'Tab' || !current.current) return;
       if (blocked()) return;
       event.preventDefault();
-      event.stopPropagation();
+      event.stopImmediatePropagation();
       accept();
     }
     const transaction = ({ transaction }) => {
@@ -191,7 +191,7 @@ export default function Autofill({ editor, docs, doc, examples }) {
     const paper = editor.view.dom.closest('.paper');
     if (!paper) return;
     const box = ghostEl.current.getBoundingClientRect();
-    if (box.right > paper.getBoundingClientRect().right - 10) setGhost(null);
+    if (box.right > paper.getBoundingClientRect().right - 10) { current.current = null; setGhost(null); }
   }, [ghost, editor]);
 
   return ghost && (

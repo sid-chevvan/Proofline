@@ -227,7 +227,21 @@ the merge validator (309 candidates rejected by the gate in round 6).
 “Rushy” itself is dictionary-valid but register-wrong, so it is denylisted
 in the round-7/8 merges. Final breakdown after cleanup: hand 72+6,
 generated 8,430, patterns 166+24, none 0. Verified in Chrome: hover on
-“fast-paced digital landscape” now previews “Today, in the digital world”. The last 128 phrases were template families (announce/share
+“fast-paced digital landscape” now previews “Today, in the digital world”.
+Swarm re-audit (2026-12-30, later same day): clean-v2 (`clean_replacements2.mjs`)
+extended gates — non-Latin rejection (2 CJK values had shipped), denylist
+(biz/orgs/ya/wanna/stoked/msg/lang/collab/rushy…), apostrophe-stem unknowns,
+SLOP_WORDS carriers, len≥2 unknowns, non-Latin load filter in `slop.mjs` —
+deleted 322 more entries; regenerated 190 (round 9, same gates in the merge
+validator) and hand-wrote the 19 semantic-inversion keys in
+`SLOP_REPLACEMENTS` (one-size-fits-all→standard, apologies kept, why?→cut…)
+because regeneration re-inverted them. Pattern branches producing listed
+phrases verbatim were reworked (48→21 subphrase containments remain, all in
+prefix position where any replacement keeping the subject contains a listed
+subphrase; exact loops gone — `audit_coverage.mjs` now reports both counts).
+Final: hand 89+7, generated 8,297, patterns 251+54, none 0; clean-v2 re-run
+deletes 0. Bare moreover/furthermore/additionally moved to EDITOR_EXCLUDE
+(frequency on human academic text, font unchanged). The last 128 phrases were template families (announce/share
 variants, “it's crucial/worth noting…”, “in today's …”, “in this article,
 we'll delve into…”, greeting formulas, truncated fragments), closed with
 truncation-aware pattern branches. Caveat: a few pattern branches are
@@ -315,7 +329,7 @@ across sentence boundaries. Verified in Chrome: after two sentences ending
 ghosts “diagonal”.
 
 Engine loading (`engine.mjs`): byte-weighted progress across slop model
-(105,490 B phrases + 495,845 B replacements = 601,335 B, streamed fetch in
+(105,490 B phrases + 484,616 B replacements = 590,106 B, streamed fetch in
 `slop.mjs`) and spelling dictionary (554,848 B, streamed in the
 worker with progress messages). Footer shows spinner + “Engine downloading — NN%”
 + bar while loading, “Engine unavailable — reload to retry” on failure, nothing
@@ -331,6 +345,30 @@ plough, draught, manoeuvre, ageing, queueing, mum…) is correct, and the
 suggestion pool includes trailing-stem candidates (“amongst”→“among”) so
 distant words no longer win by default. Verified in Chrome: “amongst /
 colour / grey” unflagged, no “monist” chip.
+Swarm spelling/grammar pass (2026-12-30): British `-ll-` forms (travelled,
+cancelling, enrolment, fulfil…) now accepted via consonant-dedup variants
+(plus defence/licence/sceptical/whisky/leant/spilt… in EXTRA and ce↔se,
+scept→skept transforms); double contractions (couldn't've) accepted via
+trailing-'ve retry; suggestion pool includes British forms of candidates +
+near EXTRA words; Fix-all is gated in the worker (distance≤1, same first
+letter, no capitalised proper noun for a lowercase word, known-typo map
+extended) so it can no longer insert nonsense en masse. Grammar fixes:
+“your welcome/right” narrowed by following-word lookahead (welcome mat /
+right hand no longer autocorrected), repeated-word skips capitalised
+reduplications (Walla Walla), filler-cut emotion window widened to 4 words
+with a bigger emotion set, “historic” removed from the an-set (a historic),
+no capitalization after ellipses, loose+possessive covered.
+UI swarm fixes: Autofill Tab uses stopImmediatePropagation (was double-firing
+with Grammar's Tab); rewrite worker onerror unwedges ready/pending/queue;
+hover preview covers no-fix issues (title+message) with height-estimated
+flip and coarse-pointer gate; writing-menu max-height+scroll and batu clamp
+extended to writing-menu/rewrite-card; ghost-at-edge clears the pending
+suggestion (no invisible Tab insertion); inline-code marks suppress ghost;
+engine footer marks spelling complete when disabled/unsupported (no stuck
+bar); rewrite download progress aggregates across files; background queue
+capped (20 queued / 200 cached) and transient failures retry once.
+Models: all gates re-run by swarm — font sets, contract, fidelity and
+typography byte-identical to baselines, no regressions.
 
 ## 5. Evaluation gates — what to run, what “pass” means
 
