@@ -217,7 +217,17 @@ chain; `SLOP_REPLACEMENTS`/`patternReplacement` are exported for it):
 **8,698/8,698 phrases covered, generic-cut fallback 0** (2026-12-30 flag
 inspection removed neutral “by combining”/“by understanding” from the
 phrase list) — hand dict 72 replace + 6 cut, generated map 8,495, pattern
-transforms 101 replace + 24 cut. The last 128 phrases were template families (announce/share
+transforms 101 replace + 24 cut.
+Dictionary audit (2026-12-30, owner spotting “in today's rushy digital
+world”): auditing every generated replacement against `dictionary-en`
+found 225 entries with invented/abbreviated/dialect tokens (bizs, orgs,
+collab, msg, stealthing, reachin'…); those were deleted and regenerated
+(rounds 6–8) under a standard-words-only prompt with a dictionary gate in
+the merge validator (309 candidates rejected by the gate in round 6).
+“Rushy” itself is dictionary-valid but register-wrong, so it is denylisted
+in the round-7/8 merges. Final breakdown after cleanup: hand 72+6,
+generated 8,430, patterns 166+24, none 0. Verified in Chrome: hover on
+“fast-paced digital landscape” now previews “Today, in the digital world”. The last 128 phrases were template families (announce/share
 variants, “it's crucial/worth noting…”, “in today's …”, “in this article,
 we'll delve into…”, greeting formulas, truncated fragments), closed with
 truncation-aware pattern branches. Caveat: a few pattern branches are

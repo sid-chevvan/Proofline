@@ -286,3 +286,12 @@ works, what was decided and why, and what to do next, from these files alone.
   suggestion card then shows a “Rewrite ready: …” option that opens the
   panel instantly from cache. (Background jobs use a separate request-ID
   space so they can never invalidate a foreground request.)
+
+### 2026-12-30 — Generated-replacement dictionary audit (no more “rushy”)
+
+- Audited all generated replacements against the shipped dictionary: 225
+  entries contained invented/abbreviated/dialect words (bizs, orgs,
+  collab, msg, stealthing, reachin'…). Deleted and regenerated under a
+  standard-words-only prompt with a dictionary gate in validation;
+  “rushy”/“rush-paced” denylisted. Coverage audit back to 8,698/8,698.
+  The landscape opener now suggests “Today, in the digital world”.

@@ -634,7 +634,7 @@ export function patternReplacement(phrase) {
   if (/^the reality is$/i.test(phrase)) return 'actually';
   if (/^in the world of$/i.test(phrase)) return 'in';
   m = phrase.match(/^in today's (.+)$/i);
-  if (m) return `today, in the ${m[1]}`;
+  if (m) return `today, in the ${m[1].replace(/\bfast-paced\s+/i, '').replace(/\blandscape\b/i, 'world')}`;
   if (/^please don't hesitate to reach out$/i.test(phrase)) return 'please reach out';
   m = phrase.match(/^(i|we) trust this \w+ finds you well$/i);
   if (m) return `${m[1]} hope you are well`;
@@ -695,7 +695,41 @@ export function patternReplacement(phrase) {
   if (/^you don['’]t need more motivation, you need$/i.test(phrase)) return 'you need';
   if (/^as an ai language$/i.test(phrase)) return 'as a language';
   if (/^is there anything else i$/i.test(phrase)) return 'is there anything else';
-  return undefined;
+  // Dictionary-audit families (2026-12-30): generated entries for these were
+  // deleted for invented words; plain pattern forms take over.
+  m = phrase.match(/^an? (?:robust|scalable|efficient) and (?:robust|scalable) (.+)$/i);
+  if (m) return `a strong ${m[1]}`;
+  m = phrase.match(/^empower (\w+) to (.+)$/i);
+  if (m) return `help ${m[1]} ${m[2]}`;
+  m = phrase.match(/^empowers (\w+) to (.+)$/i);
+  if (m) return `helps ${m[1]} ${m[2]}`;
+  m = phrase.match(/^empowering (\w+) to (.+)$/i);
+  if (m) return `helping ${m[1]} ${m[2]}`;
+  m = phrase.match(/^enabling (\w+) to (.+)$/i);
+  if (m) return `letting ${m[1]} ${m[2]}`;
+  if (/^i hope this \w+ finds you well$/i.test(phrase)) return 'i hope you are well';
+  if (/^game changer$/i.test(phrase)) return 'big change';
+  if (/^as an ai language model$/i.test(phrase)) return 'as a language model';
+  m = phrase.match(/^i am reaching out to express my (.+)$/i);
+  if (m) return `i am reaching out to share my ${m[1]}`;
+  m = phrase.match(/^whether you are a seasoned (\w+) or a complete beginner$/i);
+  if (m) return `whether you are an experienced ${m[1]} or a beginner`;
+  if (/^in our fast-paced$/i.test(phrase)) return 'in our busy';
+  const ORG = {
+    'as organizations navigate the': 'as organizations face',
+    'as organizations continue to navigate': 'as organizations continue to operate in',
+    'as organizations look to the future': 'as organizations plan ahead',
+    'as organizations look towards the future': 'as organizations plan ahead',
+    'as organizations move forward': 'as organizations grow',
+    'as organizations stand on the brink': 'as organizations are close to',
+    'as organizations embrace the': 'as organizations welcome',
+    'as organizations embark on': 'as organizations start',
+    'as organizations venture into': 'as organizations enter',
+    'as organizations delve into': 'as organizations examine',
+    'as organizations explore the': 'as organizations examine the',
+    'as organizations step into': 'as organizations enter',
+  };
+  return ORG[phrase.toLowerCase()] || undefined;
 }
 
 export function findIssues(text, slop) {
