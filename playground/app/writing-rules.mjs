@@ -119,6 +119,14 @@ function rules(text) {
   const issues = [];
 
   each(text, new RegExp(`\\S*${DISGUISED.source}\\S*`, 'g'), (match) => {
+    // Genuine look-alike evasion hides inside otherwise-Latin words. A wholly
+    // non-Latin word (e.g. a Russian name in a wiki article) is real language,
+    // not a disguise — unless it carries an invisible character.
+    const chars = [...match[0]];
+    const letters = chars.filter((c) => /\p{L}/u.test(c));
+    const latin = chars.filter((c) => /[A-Za-z]/.test(c)).length;
+    const invisible = chars.some((c) => { const n = c.codePointAt(0); return (n >= 0x200B && n <= 0x200F) || n === 0xFEFF || n === 0x00AD; });
+    if (!invisible && (latin === 0 || latin / Math.max(1, letters.length) <= 0.5)) return;
     const replacement = undisguise(match[0]);
     if (replacement === match[0]) return;
     add(issues, text, match.index, match.index + match[0].length, 'style', 'Disguised characters',
@@ -140,7 +148,7 @@ function rules(text) {
     add(issues, text, match.index, match.index + match[0].length, 'grammar', 'Pronoun I',
       'Write “I” for yourself.', [`I${match[1]}`]);
   });
-  each(text, /\bi\b/g, (match) => {
+  each(text, /\bi\b(?!\.)/g, (match) => {
     add(issues, text, match.index, match.index + 1, 'grammar', 'Pronoun I',
       'Write “I” for yourself.', ['I']);
   });
@@ -611,6 +619,46 @@ function patternReplacement(phrase) {
   if (announced !== phrase) return announced;
   if (/^let's (dive|delve) into$/i.test(phrase)) return "let's look at";
   if (/^let's (dive|delve) in$/i.test(phrase)) return "let's start";
+  // Template families whose members differ only in the slot words.
+  let m = phrase.match(/^(i|we)((?:'m|'re| am| are))?(?: (?:incredibly|beyond|so|very|really))? (?:excited|thrilled|delighted|pleased|proud) to (share|introduce|announce|invite you)$/i);
+  if (m) return `${m[1]}${m[2] || (m[1].toLowerCase() === 'we' ? "'re" : "'m")} ${m[3].toLowerCase() === 'invite you' ? 'inviting you' : 'announcing'}`;
+  m = phrase.match(/^(i|we) couldn't be more (?:\w+ )*(?:excited|thrilled|delighted|pleased|proud) to (share|introduce|announce|invite you)$/i);
+  if (m) return `${m[1]}${m[1].toLowerCase() === 'we' ? "'re" : "'m"} ${m[2].toLowerCase() === 'invite you' ? 'inviting you' : 'announcing'}`;
+  if (/^it(?:'s| is) (?:also )?(?:crucial|vital|essential|important|worth)(?: to (?:note|remember|acknowledge|keep in mind)| noting| worth noting)?(?: that)?$/i.test(phrase)) return '';
+  if (/^here's the (?:kicker|twist|reality|playbook|surprising part)$/i.test(phrase)) return '';
+  if (/^no [a-z]+\. no$/i.test(phrase)) return '';
+  if (/^all things considered$/i.test(phrase)) return 'overall';
+  if (/^the reality is$/i.test(phrase)) return 'actually';
+  if (/^in the world of$/i.test(phrase)) return 'in';
+  m = phrase.match(/^in today's (.+)$/i);
+  if (m) return `today, in the ${m[1]}`;
+  if (/^please don't hesitate to reach out$/i.test(phrase)) return 'please reach out';
+  m = phrase.match(/^(i|we) trust this \w+ finds you well$/i);
+  if (m) return `${m[1]} hope you are well`;
+  if (/^i hope this \w+ finds you in great health$/i.test(phrase)) return "i hope you're well";
+  m = phrase.match(/^(in this (?:article|blog post)), we'll (?:delve into|dive deep into|embark on a journey|take a deep dive into|explore the intricacies of|uncover the secrets)$/i);
+  if (m) return `${m[1]}, we'll look at`;
+  m = phrase.match(/^let's (?:dive|delve) into (.+)$/i);
+  if (m) return `let's look at ${m[1]}`;
+  m = phrase.match(/^let's explore how (.+)$/i);
+  if (m) return `let's see how ${m[1]}`;
+  if (/^let's talk about the elephant in the room when it comes to$/i.test(phrase)) return "let's talk about";
+  if (/^let's address the elephant$/i.test(phrase)) return "let's address this";
+  m = phrase.match(/^as (your|our) (project|team) scales$/i);
+  if (m) return `as ${m[1]} ${m[2]} grows`;
+  if (/^to recap,$/i.test(phrase)) return 'in short,';
+  if (/^i'd be happy to help$/i.test(phrase)) return 'i can help';
+  m = phrase.match(/^if there('s| is) anything else i can$/i);
+  if (m) return `if there${m[1]} anything else`;
+  if (/share my excitement$/i.test(phrase)) return phrase.replace(/share my excitement$/i, 'share this');
+  m = phrase.match(/\brevolutioniz\w+ the way (we|you)$/i);
+  if (m) return phrase.replace(/\brevolutioniz\w+ the way (we|you)$/i, `changing how ${m[1]}`);
+  if (/leveraging$/i.test(phrase)) return phrase.replace(/leveraging$/i, 'using');
+  if (/leverage this$/i.test(phrase)) return phrase.replace(/leverage this$/i, 'use this');
+  if (/actionable insights/i.test(phrase)) return phrase.replace(/actionable insights/i, 'useful tips');
+  if (/^tag someone who needs to hear this today$/i.test(phrase)) return 'share this with someone';
+  if (/^what's your biggest takeaway from this post$/i.test(phrase)) return 'what did you learn from this post';
+  if (/^what if the secret to success isn't$/i.test(phrase)) return "what if success isn't";
   return undefined;
 }
 

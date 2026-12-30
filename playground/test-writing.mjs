@@ -125,6 +125,9 @@ test('disguised characters are offered their real letters', () => {
   assert.equal(zwsp[0].title, 'Disguised characters');
   assert.deepEqual(zwsp[0].replacements, ['ab']);
   assert.deepEqual(grammarOnly('The cat sat.'), []);
+  // A wholly non-Latin word is real language, not a disguise.
+  assert.equal(findIssues('\u0410\u043B\u0435\u043A\u0441\u0435\u0439 wrote this.', null)
+    .some((i) => i.title === 'Disguised characters'), false);
 });
 
 test('autocorrect rules: sentence capitalization and pronoun I', () => {
@@ -137,6 +140,7 @@ test('autocorrect rules: sentence capitalization and pronoun I', () => {
     ["i'm", ["I'm"], false],
   ]);
   assert.deepEqual(grammarOnly('Use e.g. this one.'), []);
+  assert.deepEqual(grammarOnly('Put it (i.e. the red one) here.'), []);
   assert.deepEqual(grammarOnly('Dr. smith agreed.'), []);
 });
 
@@ -153,6 +157,17 @@ test('clichés carry plain replacements or a cut suggestion', () => {
   assert.ok(findIssues("Here's the thing: nobody tells you this.", slop).some((i) => i.kind === 'slop'));
   const announce = findIssues("We're excited to announce the greatest thing.", slop).find((i) => i.kind === 'slop');
   assert.deepEqual(announce?.replacements, ["We're announcing"]);
+  // Pattern families: announce/share variants, filler-note cuts, today's
+  // openers, and "we'll delve into" article openers keep their contraction.
+  const share = findIssues("We're thrilled to share our news with everyone today.", slop).find((i) => i.kind === 'slop');
+  assert.deepEqual(share?.replacements, ["We're announcing"]);
+  const crucial = findIssues("It's worth noting that the bridge is closed today.", slop).find((i) => i.kind === 'slop');
+  assert.deepEqual(crucial?.replacements, []);
+  assert.equal(crucial?.remove, true);
+  const today = findIssues("In today's digital world, teams ship software every day now.", slop).find((i) => i.kind === 'slop');
+  assert.deepEqual(today?.replacements, ['Today, in the digital world']);
+  const article = findIssues("In this blog post, we'll embark on a journey into the topic of bees.", slop).find((i) => i.kind === 'slop');
+  assert.deepEqual(article?.replacements, ["In this blog post, we'll look at"]);
   assert.ok(slop.has('This wouldn’t have been possible without you.'));
   // Generated replacement map fills phrases the hand dictionary does not cover.
   const withGenerated = buildMatcher(lines, { 'move the needle': 'change anything' });

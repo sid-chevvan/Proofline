@@ -168,3 +168,22 @@ works, what was decided and why, and what to do next, from these files alone.
   rejected by the font contract/eval sets and left out. Font rebuilt; all six
   eval sets identical to baseline (blind 59/60 FA 2, final 98/100, extra
   93/100 FA 2). Engine byte weight updated to 548,223 B.
+
+### 2026-12-30 — Full-coverage round: replacements, patterns, all-models human test
+
+- Replacement coverage completed: rounds 3–4 (multi-candidate Qwen3-4B
+  generation, first-passing-candidate validation) took validated replacements
+  from 7,701 to 8,572/8,700 phrases (98.5%). The last 128 are template
+  families, now mostly covered by new `patternReplacement` transforms
+  (announce/share, “worth noting” cuts, “in today's…”, “we'll delve into…”,
+  greeting formulas). Engine byte weight updated to 601,179 B.
+- All-models human-dataset test on the untouched RAID holdout (880 human /
+  4,400 machine): ss01 AUC 0.9506 / recall@1% 0.5557 but flags 32.4% of human
+  documents at its shipped threshold (abstracts 86%); ss02 AUC 0.8775 flags
+  1.5%; ss03 rank AUC 0.8902 flags 2.2%; MiniLM AUC 0.9638 / 0.7120 but flags
+  45.8% of human documents at 0.5 (abstracts 99%). Shipped thresholds are
+  span-oriented, not document verdicts — see pitfalls in `knowledge.md`.
+- Editor on human text: 10.8 issues/1000w, slop only 0.6/1000w vs machine
+  3.2/1000w. Fixed two human-text false positives found by the test:
+  Pronoun-I matching “i.e.”, and Disguised-characters matching wholly
+  non-Latin words (Russian names). Regression tests added; suite 20/20.

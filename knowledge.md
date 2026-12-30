@@ -206,10 +206,18 @@ the components no-op until then.
 Generated replacements (`source/replacements.json`): a plain rewrite for every
 matcher phrase, generated offline with Qwen3-4B (WSL vLLM) and validated before
 shipping — replacement must not itself match the cliché matcher, must preserve
-numbers and contraction-tone, must not exceed 1.3× phrase length. 7,701/8,700
-phrases passed (88.5%) after a temp-0.7 round 2 on the still-uncovered phrases
-(+200; most round-2 drafts still failed the slop-inside check); failures fall
-back to pattern transforms, then cut. Editor matcher coverage on the RAID
+numbers and contraction-tone, must not exceed 1.3× phrase length. Coverage
+path: 7,508 (round 1) → 7,701 (round 2, temp 0.7, +200) → 8,572/8,700 (98.5%)
+after rounds 3–4 on the still-uncovered phrases (round 3: 4 candidates,
+temp 0.9, anti-cliché prompt, +720; round 4: 8 candidates, temp 1.0,
+contraction-explicit prompt, +151 — tone-lost was round 3's biggest reject
+class after slop-inside). The last 128 phrases are template families
+(announce/share variants, “it's crucial/worth noting…”, “in today's …”,
+“in this article, we'll delve into…”, greeting formulas); most are covered
+at runtime by `patternReplacement` transforms added 2026-12-30, the rest
+fall back to the generic cut suggestion. Note some pattern transforms are
+unreachable in practice because a plain-wording rule claims the span first
+(e.g. “crucial”→“important” wins over the “it's crucial to note” cut). Editor matcher coverage on the RAID
 holdout (2026-12-30): 37.0% of machine texts contain ≥1 listed cliché vs 9.7%
 of human texts (was 31.3% vs 9.4% before the mined-template round).
 Mining caveat (measured): bare “{delve…} into” and “{must|they|we} navigate
@@ -233,7 +241,7 @@ Rewrite engine (integrated 2026-12-30 from `proofline-rebrand` `da9b3e3` as
 in `findIssues`. The 365 MB model downloads only when the panel is used.
 
 Engine loading (`engine.mjs`): byte-weighted progress across slop model
-(105,520 B phrases + 442,703 B replacements = 548,223 B, streamed fetch in
+(105,520 B phrases + 495,659 B replacements = 601,179 B, streamed fetch in
 `slop.mjs`) and spelling dictionary (554,848 B, streamed in the
 worker with progress messages). Footer shows spinner + “Engine downloading — NN%”
 + bar while loading, “Engine unavailable — reload to retry” on failure, nothing
@@ -351,6 +359,21 @@ Backups for every shipped generation live in `.cache/` (`model-shipped-backup.js
 - **Editor literal-use false positives** remain for metaphor-capable phrases
   (e.g. “a double-edged sword” as an actual sword, “more than just a hammer”):
   the matcher is context-free by design; the font's GSUB guards are stricter.
+- **Full human-dataset test (2026-12-30, untouched RAID holdout, 880 human /
+  4,400 machine)**: ss01 AUC 0.9506 but flags 32.4% of whole human documents at
+  its shipped threshold (abstracts 86%, wiki 50%, books 47%, poetry 44%) —
+  threshold −5 is span-oriented, not document-oriented; ss02 flags 1.5% and
+  ss03 rank 2.2% of human docs (AUC 0.8775/0.8902). MiniLM shows the same
+  document-level trap worse: AUC 0.9638 / recall@1% 0.7120 but 45.8% of human
+  docs ≥0.5 (abstracts 99.1%, wiki 51.8%, poetry 53.6%, books 49.1%; reviews
+  12.7% least). All shipped thresholds are span/passage-oriented; none is a
+  safe whole-document verdict on human academic or literary text. Editor rules on human text:
+  10.8 issues/1000w, of which slop only 0.6/1000w (machine 3.2/1000w) — slop
+  separation is good; the human noise is style (plain-wording “currently”,
+  long-sentence and passive flags on academic abstracts) and a few grammar
+  edges. Two fixed that day: Pronoun-I matched the “i” in “i.e.” (116→104 human
+  flags), and Disguised-characters flagged wholly Cyrillic/Greek words such as
+  Russian names (now requires Latin majority or an invisible character).
 - **Font CUES case/coverage edges**: a few final-set targets still miss in font
   position (e.g. sentence-initial “Read that again” is excluded editor-side for
   precision; font handling is separate — check `build.py` CUES guards before
