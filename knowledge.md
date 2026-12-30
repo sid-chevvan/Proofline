@@ -248,6 +248,15 @@ Dev = teacher-labelled validation (7,424 texts). “Merit” = agreement − 0.3
 | Rank ss03 | shipped (Modal paraphrases) | pooled 0.62803, reserve 0.91429 | 0.8902 / 0.5541 | **kept** |
 | Rank ss03 | local regen, unfiltered paraphrases | pooled 0.60216, reserve 0.87959 | — | rejected |
 | Rank ss03 | local regen, cliché-filtered paraphrases | pooled 0.60863, reserve 0.89184 | — | rejected (both < shipped) |
+| Rank ss03 | v3: clean augment + RAID clean rows (×2) + paraphrase/synonym attack rows (×2) | pooled 0.5752, reserve 0.90408 | paraphrase-attack AUC 0.9709 (shipped 0.81) | rejected: paraphrase blindness cured, original domains regressed |
+| Rank ss03 | v4: clean augment + attack rows only (×2) | pooled 0.51644, reserve 0.87959 | — | rejected (both < shipped) |
+
+Rank trade-off (measured, unresolved): local paraphrase regenerations and
+RAID-domain rows shift the distribution away from the original HC3/MAGE/HAPC/COAI
+domains. Paraphrase-attack robustness (v3: AUC 0.81→0.971) trades against pooled/
+reserve performance. No candidate has beaten shipped on both, so shipped stays.
+Revisit only with Modal-identical paraphrase generation or a gate that weights
+adversarial robustness explicitly.
 
 Why ss01/MiniLM shipped despite lower teacher-merit: teacher agreement is a proxy;
 on *true* authorship they improved everywhere measured (dev origin AUC, RAID AUC,
@@ -320,10 +329,11 @@ Backups for every shipped generation live in `.cache/` (`model-shipped-backup.js
 1. **RAID adversarial slice** — score shipped models on RAID `attack != "none"`
    rows (paraphrase/synonym/misspelling attacks). Cheap, no training; tells us
    whether robustness training is worth it. Use the same holdout discipline.
-2. **Rank augment from real paraphrase corpora** (PAWS/MRPC or RAID paraphrase
-   attacks with true machine labels) instead of generated rewrites; gate on
-   pooled + reserve exactly as before. This attacks the one synthetic-data flaw
-   already measured (25% cliché contamination in rewrites).
+2. **Rank augment from real paraphrase corpora** (PAWS/MRPC) instead of generated
+   rewrites; gate on pooled + reserve exactly as before. Attack-row variants
+   (RAID paraphrase/synonym, v3/v4) were tried 2026-12-30: they cure paraphrase
+   blindness (AUC 0.81→0.971) but regress pooled/reserve — see §7 trade-off note.
+   PAWS/MRPC remain untried; expect the same domain-shift tension.
 3. **MiniLM-L12 candidate** — same labels (teacher + RAID), export graph
    generalized `range(6)`→`range(12)`; ship only if dev int8 ≥0.8668-class and
    RAID holdout beats 0.9638/0.7120. Watch bundle size.

@@ -76,8 +76,11 @@ const buttons = [...document.querySelectorAll('#examples button')]
 const meter = document.createElement('span')
 meter.style.cssText = "position:fixed;top:0;left:0;visibility:hidden;white-space:pre;font:2048px/1 Proofline;font-kerning:none;pointer-events:none"
 document.body.append(meter)
+const CONFUSABLES = {'а':'a','е':'e','о':'o','р':'p','с':'c','х':'x','у':'y','і':'i','ј':'j','ѕ':'s','һ':'h','ԁ':'d','А':'A','В':'B','Е':'E','К':'K','М':'M','Н':'H','О':'O','Р':'P','С':'C','Т':'T','Х':'X','І':'I','Ј':'J','Ѕ':'S','ο':'o','ν':'v','ρ':'p','α':'a','ε':'e','ι':'i','κ':'k','χ':'x','ﬀ':'ff','ﬁ':'fi','ﬂ':'fl','ﬃ':'ffi','ﬄ':'ffl'}
 function cleanPassage(input) {
-  return input.trim().split(/\s+/,160).join(' ').replaceAll('’', "'").replaceAll('\\n',' ').replace(/[0-9]+/g,'0').replace(/[^a-zA-Z0 ,.'?!:;-]+/g,' ').replace(/ +/g,' ').trim()
+  const normalized = input.replace(/[\u200B-\u200F\uFEFF\u00AD]/g, '')
+    .replace(/[аеоірсхујѕһԁАВЕКМНОРСТХІЈЅονραεικχﬀﬁﬂﬃﬄ]/g, (c) => CONFUSABLES[c] || c)
+  return normalized.trim().split(/\s+/,160).join(' ').replaceAll('’', "'").replaceAll('\\n',' ').replace(/[0-9]+/g,'0').replace(/[^a-zA-Z0 ,.'?!:;-]+/g,' ').replace(/ +/g,' ').trim()
 }
 const rankCutoff = 1292
 const fontCutoff = -5

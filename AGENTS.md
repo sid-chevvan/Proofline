@@ -109,3 +109,16 @@ works, what was decided and why, and what to do next, from these files alone.
   prune superseded material, no session diaries. Maintenance rule above updated
   to match; `knowledge.md` §9/§10 restructured into pitfalls/gaps + ranked
   future plans.
+- Tone-preserving rewrites: `wasnt`→`wasn’t` (never “was not”), `could of`→
+  `could’ve`, slang exempt in grammar + speller, emotion intensifiers exempt
+  from filler cuts, long-sentence threshold 40 words. Verified against slang/
+  formal/emotional sentences and RAID human texts (human noise 15.1→11.1/1000w).
+- Adversarial evaluation (RAID attack rows vs shipped models): homoglyph and
+  zero-width attacks totally evaded ss01 (AUC 0.007/0.002) and homoglyph hurt
+  MiniLM (0.41). Fixed by confusable/invisible-character normalization before
+  scoring (`dist/index.html` cleanPassage + editor “Disguised characters” rule):
+  ss01 homoglyph AUC 0.994, zero-width 0.998; MiniLM homoglyph 0.996.
+- Rank v3/v4 (RAID clean + paraphrase/synonym attack rows, cliché-filtered
+  augment): paraphrase-attack AUC 0.81→0.971 but pooled/reserve regressed
+  (0.575/0.904 and 0.516/0.880 vs shipped 0.628/0.914). Both rejected; shipped
+  rank unchanged. Trade-off recorded in `knowledge.md` §7.

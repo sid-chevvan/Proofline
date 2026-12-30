@@ -80,8 +80,30 @@ function grammar(issues, text, re, title, message, replacement) {
   });
 }
 
+// Look-alike (homoglyph) and invisible characters attackers hide behind.
+// Normalized forms restore the real letters; meaning and tone are unchanged.
+const CONFUSABLES = new Map(Object.entries({
+  'а': 'a', 'е': 'e', 'о': 'o', 'р': 'p', 'с': 'c', 'х': 'x', 'у': 'y', 'і': 'i',
+  'ј': 'j', 'ѕ': 's', 'һ': 'h', 'ԁ': 'd',
+  'А': 'A', 'В': 'B', 'Е': 'E', 'К': 'K', 'М': 'M', 'Н': 'H', 'О': 'O', 'Р': 'P',
+  'С': 'C', 'Т': 'T', 'Х': 'X', 'І': 'I', 'Ј': 'J', 'Ѕ': 'S',
+  'ο': 'o', 'ν': 'v', 'ρ': 'p', 'α': 'a', 'ε': 'e', 'ι': 'i', 'κ': 'k', 'χ': 'x',
+  'ﬀ': 'ff', 'ﬁ': 'fi', 'ﬂ': 'fl', 'ﬃ': 'ffi', 'ﬄ': 'ffl',
+}));
+const DISGUISED = /[\u200B-\u200F\uFEFF\u00AD\u0430\u0435\u043E\u0456\u0440\u0441\u0445\u0443\u0458\u0455\u04BB\u0501\u0410\u0412\u0415\u041A\u041C\u041D\u041E\u0420\u0421\u0422\u0425\u0406\u0408\u0405\u03BF\u03BD\u03C1\u03B1\u03B5\u03B9\u03BA\u03C7\uFB00\uFB01\uFB02\uFB03\uFB04]/;
+function undisguise(word) {
+  return [...word].map((c) => { const n = c.codePointAt(0); return (n >= 0x200B && n <= 0x200F) || n === 0xFEFF || n === 0x00AD ? "" : CONFUSABLES.get(c) ?? c; }).join("");
+}
+
 function rules(text) {
   const issues = [];
+
+  each(text, new RegExp(`\\S*${DISGUISED.source}\\S*`, 'g'), (match) => {
+    const replacement = undisguise(match[0]);
+    if (replacement === match[0]) return;
+    add(issues, text, match.index, match.index + match[0].length, 'style', 'Disguised characters',
+      'This word contains look-alike or invisible characters. Use the real letters.', [replacement]);
+  });
 
   // Autocorrect-grade rules: one obvious fix, safe to apply while typing.
   each(text, /(^|[.!?]+["'’”\]]?[ \t]+)([a-z])/g, (match) => {

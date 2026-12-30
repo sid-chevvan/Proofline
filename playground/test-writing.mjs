@@ -80,6 +80,16 @@ test('confusion pairs, agreement, and clarity rewrites', () => {
   assert.ok(long.some((i) => i.title === 'Long sentence'));
 });
 
+test('disguised characters are offered their real letters', () => {
+  const cyrillic = findIssues('Th\u0435 cat sat down.', null);
+  assert.equal(cyrillic[0].title, 'Disguised characters');
+  assert.deepEqual(cyrillic[0].replacements, ['The']);
+  const zwsp = findIssues('a\u200bb testing', null);
+  assert.equal(zwsp[0].title, 'Disguised characters');
+  assert.deepEqual(zwsp[0].replacements, ['ab']);
+  assert.deepEqual(grammarOnly('The cat sat.'), []);
+});
+
 test('autocorrect rules: sentence capitalization and pronoun I', () => {
   assert.deepEqual(grammarOnly('the cat sat. then it slept.'), [
     ['t', ['T'], false],
