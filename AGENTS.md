@@ -234,3 +234,12 @@ works, what was decided and why, and what to do next, from these files alone.
   “Let that sink ” it offers “in” (the idiom the user is writing) instead of
   steering to “into”. The checker flags the completed cliché afterwards and
   offers the plain replacement. Verified in Chrome end to end.
+
+### 2026-12-30 — Rewriter actually rewrites (fallback gap + button contrast)
+
+- “In today's fast-paced digital landscape, …” now rewrites to the plain
+  main clause instead of echoing the input: the opener pattern covers
+  adjective stacks, “fast-paced” alone is cut, fragment-only openers become
+  “Today”, and when nothing changes the panel disables Replace (“Kept
+  as-is”) rather than offering a no-op. Primary button labels (Replace /
+  grammar-card fixes) are readable again in light themes.

@@ -493,3 +493,13 @@
   .autofill-ghost, .writer .writing-menu, .writer .rewrite-card, .ink-layer { display: none !important; }
   ::highlight(grammar), ::highlight(plain-style) { text-decoration: none; }
 }
+/* Primary action buttons: ink background must carry page-colored text.
+   Higher specificity than the base button rules above (and than
+   `.workspace button` in workspace.css) so the label stays readable —
+   without this the label rendered ink-on-ink in light themes. */
+.workspace .writer .rewrite-card .rewrite-actions button.primary,
+.workspace .writer .writing-menu .writing-actions button.primary {
+  background: var(--ink);
+  color: var(--page);
+  border-color: var(--ink);
+}

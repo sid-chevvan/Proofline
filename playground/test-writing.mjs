@@ -288,6 +288,14 @@ test('rewrite cleanup removes the usual corporate slop', () => {
   assert.equal(cleanRewrite('a MBA and an NASA team'), 'An MBA and a NASA team');
   assert.equal(cleanRewrite("Sure, here's a revised version of your sentence:\n\nWe can."), 'We can.');
   assert.equal(cleanRewrite('Sure, we can.'), 'Sure, we can.');
+  // The reported case: adjective-stacked opener the old pattern missed, so
+  // rules echoed the input and the panel showed an unchanged "rewrite".
+  assert.equal(
+    cleanRewrite('In today’s fast-paced digital landscape, teams must adapt quickly.'),
+    'Teams must adapt quickly.',
+  );
+  assert.equal(cleanRewrite('In today’s fast-paced digital landscape'), 'Today');
+  assert.equal(cleanRewrite('Our fast-paced office needs quiet rooms.'), 'Our office needs quiet rooms.');
 });
 
 test('rewrite validation catches lost numbers and prompt echoes', () => {
@@ -324,6 +332,10 @@ test('rewrite selection prefers clean output and falls back to rules', () => {
   assert.equal(chooseRewrite(original, sloppy).text, 'We must use teamwork to deliver a smooth experience.');
   assert.equal(chooseRewrite(original, "Here's a revised version of your sentence:").text, 'We must use teamwork to deliver a smooth experience.');
   assert.equal(chooseRewrite('The cat sat on the mat.', 'A cat sat on a mat.').text, 'A cat sat on a mat.');
+  // Model echoes the input verbatim: the rules candidate must win, not the copy.
+  const echoed = chooseRewrite('In today’s fast-paced digital landscape, teams must adapt quickly.', 'In today’s fast-paced digital landscape, teams must adapt quickly.');
+  assert.equal(echoed.text, 'Teams must adapt quickly.');
+  assert.equal(echoed.unchanged, false);
 });
 
 test('sentence range expands from the caret and keeps the sentence at the end', () => {

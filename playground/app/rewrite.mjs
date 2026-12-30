@@ -1,5 +1,7 @@
 const PHRASES = [
-  [/\bin today[’']s (?:fast-paced|digital) (?:world|age),?\s*/gi, ''],
+  [/\bin today[’']s (?:[\w-]+ )*(?:world|age|landscape|era|environment|marketplace|economy),?\s*/gi,
+    (match, offset, whole) => String(whole).trim().toLowerCase() === match.trim().toLowerCase() ? 'Today' : ''],
+  [/\bfast-paced\s+/gi, ''],
   [/\bit (?:is|’s|'s) (?:important|worth) (?:to note|noting) that\s*/gi, ''],
   [/\bneedless to say,?\s*/gi, ''],
   [/\bat the end of the day\b/gi, 'in the end'],

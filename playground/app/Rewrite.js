@@ -373,7 +373,9 @@ export default function Rewrite({ editor, notice }) {
                 <p className="rewrite-warn">Still sounds like slop: {hits.join(', ')}. Try again.</p>
               )}
               <div className="rewrite-actions">
-                <button type="button" className="primary" onClick={accept}><Check /> Replace</button>
+                {unchanged
+                  ? <button type="button" disabled><Check /> Kept as-is</button>
+                  : <button type="button" className="primary" onClick={accept}><Check /> Replace</button>}
                 <button type="button" onClick={() => regenerate(mode, true)}><RotateCcw /> Try again</button>
                 <button type="button" className="quiet" onClick={copy}><Copy /> Copy</button>
               </div>

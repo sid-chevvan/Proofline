@@ -246,6 +246,15 @@ Rewrite engine (integrated 2026-12-30 from `proofline-rebrand` `da9b3e3` as
 `rewrite.mjs`, and sentence-length severity gating (SOFT/STRONG phrase sets in
 `slop.mjs`). It layers under the generated-replacement map, which still wins
 in `findIssues`. The 365 MB model downloads only when the panel is used.
+Fallback-gap fix (2026-12-30): the rule for “in today's fast-paced world”
+missed adjective-stacked openers (“…fast-paced digital landscape”), so rules
+echoed the input and the panel presented the model's verbatim copy as the
+rewrite. The opener pattern now covers stacked adjectives + landscape/era/
+environment etc., “fast-paced” alone is cut, a fragment-only opener becomes
+“Today”, and an unchanged result disables Replace (“Kept as-is”) instead of
+offering a no-op. Also fixed in the same browser pass: primary-button labels
+rendered ink-on-ink in light themes (higher-specificity rules at the end of
+`writing.css`). Verified in Chrome: AFTER reads “Teams must adapt quickly.”
 
 Suggestion UI (Grammarly-style, 2026-12-30): hovering any underlined span
 (grammar, style, or slop — everything `Grammar.js` paints) shows a preview
