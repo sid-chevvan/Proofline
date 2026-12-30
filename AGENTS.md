@@ -250,3 +250,9 @@ works, what was decided and why, and what to do next, from these files alone.
   deletions in red, highlighted insertions in place) instead of separate
   Before/After blocks. The “Runs on this device…” footer note is removed
   from the panel (the download size is still stated while loading).
+
+### 2026-12-30 — Rewrite fails honestly instead of echoing
+
+- If neither the model nor the rules change the sentence, the rewrite panel
+  now shows an error (“returned the sentence unchanged”) with resampling
+  Try again — no unchanged copy is ever presented as a rewrite.

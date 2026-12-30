@@ -336,6 +336,8 @@ test('rewrite selection prefers clean output and falls back to rules', () => {
   const echoed = chooseRewrite('In today’s fast-paced digital landscape, teams must adapt quickly.', 'In today’s fast-paced digital landscape, teams must adapt quickly.');
   assert.equal(echoed.text, 'Teams must adapt quickly.');
   assert.equal(echoed.unchanged, false);
+  // Nothing changed anywhere: failure (null), never an echoed "rewrite".
+  assert.equal(chooseRewrite('The cat sat on the mat.', 'The cat sat on the mat.'), null);
 });
 
 test('sentence range expands from the caret and keeps the sentence at the end', () => {

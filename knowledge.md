@@ -251,8 +251,11 @@ missed adjective-stacked openers (“…fast-paced digital landscape”), so rul
 echoed the input and the panel presented the model's verbatim copy as the
 rewrite. The opener pattern now covers stacked adjectives + landscape/era/
 environment etc., “fast-paced” alone is cut, a fragment-only opener becomes
-“Today”, and an unchanged result disables Replace (“Kept as-is”) instead of
-offering a no-op. Also fixed in the same browser pass: primary-button labels
+“Today”. Failure policy (owner direction, same day): if no candidate actually
+changes the text, `chooseRewrite` returns null and the panel fails honestly
+(error phase, resample-on-Try-again, no result shown) — an unchanged echo is
+never presented as a response, and the earlier “Kept as-is” disabled-button
+state is gone. Also fixed in the same browser pass: primary-button labels
 rendered ink-on-ink in light themes (higher-specificity rules at the end of
 `writing.css`). Verified in Chrome: AFTER reads “Teams must adapt quickly.”
 Panel presentation (2026-12-30, owner request): the result is a single

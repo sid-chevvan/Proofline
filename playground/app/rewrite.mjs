@@ -187,7 +187,9 @@ export function chooseRewrite(original, generated, mode = 'rewrite') {
   }
   if (!candidates.length) return null;
   const changed = candidates.filter((candidate) => !candidate.unchanged);
-  if (!changed.length) return candidates[0];
+  // No changed candidate is a failure, not a response: never present an
+  // unchanged echo (model copy or no-op rules) as a rewrite.
+  if (!changed.length) return null;
   const safe = changed.filter((candidate) => !candidate.hits.length && !candidate.warnings.length);
   if (safe.length) {
     if (mode === 'shorter') safe.sort((a, b) => a.text.length - b.text.length);

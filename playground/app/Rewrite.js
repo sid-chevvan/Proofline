@@ -31,7 +31,6 @@ export default function Rewrite({ editor, notice }) {
   const [mode, setMode] = useState('rewrite');
   const [warnings, setWarnings] = useState([]);
   const [hits, setHits] = useState([]);
-  const [unchanged, setUnchanged] = useState(false);
   const [error, setError] = useState('');
   const [pos, setPos] = useState({ left: 16, top: 80, width: 392 });
 
@@ -85,14 +84,14 @@ export default function Rewrite({ editor, notice }) {
     if (message.type === 'result') {
       const choice = chooseRewrite(originalRef.current, message.text, modeRef.current);
       if (!choice) {
-        setError('The writing engine could not produce a reliable rewrite. Try again.');
+        // Fail honestly: no changed, reliable rewrite — show no result.
+        setError('The rewriter could not produce a changed rewrite — it returned the sentence unchanged. Try Shorter or Simpler, or try again.');
         setPhase('error');
         return;
       }
       setRewrite(choice.text);
       setWarnings(choice.warnings);
       setHits(choice.hits);
-      setUnchanged(choice.unchanged);
       setError('');
       setPhase('ready');
     }
@@ -118,7 +117,6 @@ export default function Rewrite({ editor, notice }) {
     setError('');
     setWarnings([]);
     setHits([]);
-    setUnchanged(false);
     setProgress(0);
     ensureWorker().postMessage({
       type: 'rewrite',
@@ -359,7 +357,7 @@ export default function Rewrite({ editor, notice }) {
             <div className="rewrite-error" role="alert">
               <p>{error}</p>
               <div className="rewrite-actions">
-                <button type="button" className="primary" onClick={() => regenerate(mode, false)}>Try again</button>
+                <button type="button" className="primary" onClick={() => regenerate(mode, true)}>Try again</button>
                 <button type="button" onClick={close}>Cancel</button>
               </div>
             </div>
@@ -368,15 +366,12 @@ export default function Rewrite({ editor, notice }) {
           {phase === 'ready' && (
             <>
               <Diff before={original} after={rewrite} />
-              {unchanged && <p className="rewrite-note">The engine kept this sentence. Try Shorter or Simpler.</p>}
               {warnings.map((warning) => <p className="rewrite-warn" key={warning}>{warning}</p>)}
               {hits.length > 0 && (
                 <p className="rewrite-warn">Still sounds like slop: {hits.join(', ')}. Try again.</p>
               )}
               <div className="rewrite-actions">
-                {unchanged
-                  ? <button type="button" disabled><Check /> Kept as-is</button>
-                  : <button type="button" className="primary" onClick={accept}><Check /> Replace</button>}
+                <button type="button" className="primary" onClick={accept}><Check /> Replace</button>
                 <button type="button" onClick={() => regenerate(mode, true)}><RotateCcw /> Try again</button>
                 <button type="button" className="quiet" onClick={copy}><Copy /> Copy</button>
               </div>
