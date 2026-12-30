@@ -111,6 +111,13 @@ works, what was decided and why, and what to do next, from these files alone.
   from editor matcher, “here's the thing” punctuation guard.
 - This `AGENTS.md` restructuring + `knowledge.md` initialization (deep swarm:
   font, scorers/data, MiniLM, editor behaviour maps).
+- Generative replacements for every cliché (owner direction: stop hand-adding
+  entries one by one): Qwen3-4B generated a plain rewrite for all 8,671 matcher
+  phrases on the RTX 5090 via WSL+vLLM; validated map (7,508 kept — rejects:
+  replacement itself cliché 971, tone lost 133) shipped as
+  `source/replacements.json`, loaded with the slop model. Hand dict still wins;
+  pattern transforms cover future phrases. Same pipeline added 12 validated
+  plain-wording rules. Announce-family panel now offers “We're announcing”.
 - Knowledge-doc contract clarified by owner: `knowledge.md` is compaction-proof
   long-term memory (how everything works, decisions, pitfalls, gaps, future
   plans), kept sparse and verified — one fact in one place, dated numbers,

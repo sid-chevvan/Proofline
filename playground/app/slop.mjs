@@ -86,7 +86,15 @@ export const EXTRA_PHRASES = [
 const EDITOR_EXCLUDE = new Set(['buckle up', 'read that again', 'the best part', 'the takeaway']);
 
 // Aho-Corasick over tokens, so a few thousand phrases match in microseconds.
-export function buildMatcher(lines) {
+// `replacements` maps normalized phrase -> plain rewrite (generated offline
+// for the whole phrase list; hand-curated entries in writing-rules win).
+export function buildMatcher(lines, replacements = null) {
+  const replacementMap = {};
+  if (replacements) {
+    for (const [phrase, value] of Object.entries(replacements)) {
+      if (typeof value === 'string' && value) replacementMap[norm(phrase)] = value;
+    }
+  }
   const phrases = phrasesFrom([...lines, ...EXTRA_PHRASES])
     .filter((phrase) => !EDITOR_EXCLUDE.has(norm(phrase)));
   const root = { next: new Map(), out: null, depth: 0, fail: null };
@@ -138,6 +146,7 @@ export function buildMatcher(lines) {
 
   return {
     phrases,
+    replacements: replacementMap,
     has: (text) => scan(text, true).length > 0,
     match(text) {
       const found = scan(text, false);
@@ -168,32 +177,47 @@ export const SLOP_WORDS = new Set([
   'unlocking', 'paradigm', 'cutting-edge', 'state-of-the-art', 'best-in-class',
 ]);
 
+async function readJson(response, onFrac) {
+  if (!response.ok || !response.body) throw new Error('Style model unavailable');
+  const total = Number(response.headers.get('content-length')) || 0;
+  const reader = response.body.getReader();
+  const chunks = [];
+  let got = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    got += value.length;
+    if (total) onFrac(got / total);
+  }
+  const bytes = new Uint8Array(got);
+  let at = 0;
+  for (const chunk of chunks) { bytes.set(chunk, at); at += chunk.length; }
+  return { data: JSON.parse(new TextDecoder().decode(bytes)), bytes: got, total: total || got };
+}
+
 let loaded;
 export function loadSlop() {
   if (loaded) return loaded;
   loaded = (async () => {
     const { setEnginePart, failEngine } = await import('./engine.mjs');
     try {
-      const response = await fetch('/slop-model.json');
-      if (!response.ok) throw new Error('Style model unavailable');
-      if (!response.body) throw new Error('Style model unavailable');
-      const total = Number(response.headers.get('content-length')) || 104452;
-      const reader = response.body.getReader();
-      const chunks = [];
-      let got = 0;
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        chunks.push(value);
-        got += value.length;
-        setEnginePart('slop', got / total);
+      const modelRes = await fetch('/slop-model.json');
+      const replRes = await fetch('/replacements.json').catch(() => null);
+      const modelTotal = Number(modelRes.headers.get('content-length')) || 104452;
+      const replTotal = replRes ? (Number(replRes.headers.get('content-length')) || 400000) : 0;
+      const allTotal = modelTotal + replTotal;
+      let gotAll = 0;
+      const model = await readJson(modelRes, (frac) => setEnginePart('slop', (gotAll + frac * modelTotal) / allTotal));
+      gotAll += model.bytes;
+      let replacements = null;
+      if (replRes) {
+        try {
+          replacements = (await readJson(replRes, (frac) => setEnginePart('slop', (gotAll + frac * replTotal) / allTotal))).data;
+        } catch { replacements = null; }
       }
-      const bytes = new Uint8Array(got);
-      let at = 0;
-      for (const chunk of chunks) { bytes.set(chunk, at); at += chunk.length; }
-      const data = JSON.parse(new TextDecoder().decode(bytes));
       setEnginePart('slop', 1);
-      return buildMatcher(data.phrases || []);
+      return buildMatcher(model.data.phrases || [], replacements);
     } catch {
       failEngine('slop');
       return buildMatcher([]);

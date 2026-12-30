@@ -72,6 +72,15 @@ test('confusion pairs, agreement, and clarity rewrites', () => {
     ['In light of the fact that', ['Because'], false],
   ]);
   assert.deepEqual(grammarOnly('It was a very good result.'), [['very', [], true]]);
+  assert.deepEqual(grammarOnly('A sufficient number of tickets remain.'), [
+    ['A sufficient number of', ['Enough'], false],
+  ]);
+  assert.deepEqual(grammarOnly('She made a purchase of tickets yesterday.'), [
+    ['made a purchase of', ['bought'], false],
+  ]);
+  assert.deepEqual(grammarOnly('The bridge is in the process of being repaired.'), [
+    ['in the process of', [], true],
+  ]);
   const passive = findIssues('The report was written by the committee.', null);
   assert.equal(passive.length, 1);
   assert.equal(passive[0].title, 'Passive voice');
@@ -114,7 +123,13 @@ test('clichés carry plain replacements or a cut suggestion', () => {
   assert.equal(findIssues('Buckle up before I start the engine.', slop).some((i) => i.kind === 'slop'), false);
   assert.equal(findIssues("Here's the thing I bought yesterday.", slop).some((i) => i.kind === 'slop'), false);
   assert.ok(findIssues("Here's the thing: nobody tells you this.", slop).some((i) => i.kind === 'slop'));
+  const announce = findIssues("We're excited to announce the greatest thing.", slop).find((i) => i.kind === 'slop');
+  assert.deepEqual(announce?.replacements, ["We're announcing"]);
   assert.ok(slop.has('This wouldn’t have been possible without you.'));
+  // Generated replacement map fills phrases the hand dictionary does not cover.
+  const withGenerated = buildMatcher(lines, { 'move the needle': 'change anything' });
+  const generated = findIssues('We need to move the needle today.', withGenerated).find((i) => i.kind === 'slop');
+  assert.deepEqual(generated?.replacements, ['change anything']);
   assert.ok(slop.has('We take things to the next level.'));
   assert.ok(slop.has('The challenge lies in scaling this.'));
 });

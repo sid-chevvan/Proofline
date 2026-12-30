@@ -375,6 +375,25 @@ function rules(text) {
   plain(issues, text, /\bdemonstrat(e|es|ed|ing)\b/gi, plainMessage, (m) => ({ e: 'show', es: 'shows', ed: 'showed', ing: 'showing' })[m[1]]);
   plain(issues, text, /\bvarious\b/gi, plainMessage, 'many');
 
+  // Model-generated plain rewrites, validated for substitutability and tone.
+  plain(issues, text, /\ba sufficient number of\b/gi, plainMessage, 'enough');
+  plain(issues, text, /\ba smaller number of\b/gi, plainMessage, 'fewer');
+  plain(issues, text, /\bin reference to\b/gi, plainMessage, 'regarding');
+  plain(issues, text, /\bin the neighborhood of\b/gi, plainMessage, 'around');
+  plain(issues, text, /\bfor a period of\b/gi, plainMessage, 'for');
+  plain(issues, text, /\bin the process of\b/gi, plainMessage, '');
+  plain(issues, text, /\b(carry|carries|carried|carrying) out\b/gi, plainMessage,
+    (m) => ({ carry: 'do', carries: 'does', carried: 'did', carrying: 'doing' })[m[1].toLowerCase()]);
+  plain(issues, text, /\bon the basis of\b/gi, plainMessage, 'based on');
+  plain(issues, text, /\bin light of\b/gi, plainMessage, 'given');
+  plain(issues, text, /\bin the affirmative\b/gi, plainMessage, 'yes');
+  plain(issues, text, /\bin the negative\b/gi, plainMessage, 'no');
+  each(text, /\b(make|makes|made|making) a purchase(?: of)?\b/gi, (match) => {
+    const value = keepCase(match[0], ({ make: 'buy', makes: 'buys', made: 'bought', making: 'buying' })[match[1].toLowerCase()]);
+    add(issues, text, match.index, match.index + match[0].length, 'style', 'Plain wording',
+      plainMessage(match[0], value), [value]);
+  });
+
   // Filler adverbs: usually cuttable without loss — except when they carry
   // real feeling (“I really love this”), where cutting flattens the tone.
   const emotionWords = new Set(['love', 'hate', 'want', 'need', 'hope', 'wish', 'enjoy', 'appreciate', 'glad', 'happy', 'sad', 'miss', 'thank', 'like', 'prefer', 'worry', 'fear', 'care', 'mean', 'best', 'greatest', 'worst']);
@@ -480,7 +499,26 @@ const SLOP_REPLACEMENTS = {
   'a welcome respite': 'a welcome break',
   'strikes a balance between': 'balances',
   'a breeze to': 'easy to',
+  "we're excited to announce": "we're announcing",
+  "we're thrilled to announce": "we're announcing",
+  "we're delighted to announce": "we're announcing",
+  'excited to announce': 'announcing',
+  'thrilled to announce': 'announcing',
+  'delighted to announce': 'announcing',
+  "let's dive in": "let's start",
+  "let's dive into": "let's look at",
+  "let's delve into": "let's look at",
 };
+
+// General transforms for phrase families not in either dictionary yet, so
+// newly added clichés still get a tone-preserving rewrite.
+function patternReplacement(phrase) {
+  const announced = phrase.replace(/\b(excited|thrilled|delighted) to announce$/i, 'announcing');
+  if (announced !== phrase) return announced;
+  if (/^let's (dive|delve) into$/i.test(phrase)) return "let's look at";
+  if (/^let's (dive|delve) in$/i.test(phrase)) return "let's start";
+  return undefined;
+}
 
 export function findIssues(text, slop) {
   if (!text || !text.trim()) return [];
@@ -495,8 +533,11 @@ export function findIssues(text, slop) {
       // "Here's the thing I bought…" is literal; the rhetorical use is
       // followed by punctuation or a capitalised clause, not a lowercase one.
       if (key === "here's the thing" && /^[A-Za-z]/.test(text.slice(match.to).trimStart())) continue;
-      if (key in SLOP_REPLACEMENTS) {
-        const value = SLOP_REPLACEMENTS[key];
+      // Lookup order: hand-curated dict, generated replacements for the whole
+      // phrase list, general pattern transforms, then the generic cut.
+      const value = key in SLOP_REPLACEMENTS ? SLOP_REPLACEMENTS[key]
+        : slop.replacements?.[key] ?? patternReplacement(phrase);
+      if (value !== undefined && value !== null) {
         issues.push({
           from: match.from, to: match.to, kind: 'slop', title: 'AI cliché',
           message: value

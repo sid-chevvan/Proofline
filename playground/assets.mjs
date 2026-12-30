@@ -9,6 +9,7 @@ for (const name of ['mined.txt', 'cues.txt', 'phrases.txt']) {
   }
 }
 await writeFile('public/slop-model.json', JSON.stringify({ phrases: [...phrases] }));
+await copyFile('../source/replacements.json', 'public/replacements.json');
 for (const file of [
   'Proofline.woff2',
   'Proofline.ttf',

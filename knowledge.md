@@ -203,6 +203,18 @@ Local builds and the desktop app never beacon — required by the on-device
 privacy promise. They still need the toggles enabled in the Vercel dashboard;
 the components no-op until then.
 
+Generated replacements (`source/replacements.json`): a plain rewrite for every
+matcher phrase, generated offline with Qwen3-4B (WSL vLLM) and validated before
+shipping — replacement must not itself match the cliché matcher, must preserve
+numbers and contraction-tone, must not exceed 1.3× phrase length. 7,508/8,671
+phrases passed (86.6%); failures fall back to pattern transforms, then cut.
+Lookup order in `findIssues`: hand dict `SLOP_REPLACEMENTS` → generated map →
+pattern rules (`patternReplacement`) → generic cut. Regenerate via
+`.cache/gen_replacements.py` (WSL) + node validation; `assets.mjs` copies the
+file to `public/replacements.json`. Same generation+validation produced the
+plain-wording additions in `writing-rules.mjs` (each reviewed for
+substitutability; “with the intention of”→“to” was rejected — breaks gerunds).
+
 Engine loading (`engine.mjs`): byte-weighted progress across slop model (104,452 B,
 streamed fetch in `slop.mjs`) and spelling dictionary (554,848 B, streamed in the
 worker with progress messages). Footer shows spinner + “Engine downloading — NN%”

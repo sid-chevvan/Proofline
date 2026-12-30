@@ -464,6 +464,14 @@ function Writer({ doc, docs, edit, open, createChild, files, openDisk, remove, r
     window.addEventListener('engine-progress', on);
     return () => window.removeEventListener('engine-progress', on);
   }, []);
+  // Hold the indicator briefly at 100% so fast (cached/local) loads are
+  // still visible instead of flashing past in under a frame.
+  const [engineShown, setEngineShown] = useState(engineState().phase !== 'ready');
+  useEffect(() => {
+    if (engine.phase !== 'ready') { setEngineShown(true); return undefined; }
+    const t = setTimeout(() => setEngineShown(false), 1200);
+    return () => clearTimeout(t);
+  }, [engine.phase]);
   const [noticeText, setNoticeText] = useState('');
   const [noticeN, setNoticeN] = useState(0);
   const noticeTimer = useRef(null), noticeEnd = useRef(0), noticeLeft = useRef(0);
@@ -887,7 +895,7 @@ function Writer({ doc, docs, edit, open, createChild, files, openDisk, remove, r
       <span className="count" data-tip={text.length + ' characters'}>
         {words.toLocaleString('en-US')} {words === 1 ? 'word' : 'words'}{words > 120 && !doc.tex ? ` · ${Math.max(1, Math.round(words / 230))} min read` : ''}
       </span>
-      {!doc.tex && engine.phase === 'loading' && (
+      {!doc.tex && engineShown && engine.phase !== 'error' && (
         <span className="engine-status" role="status" aria-live="polite" aria-label={`Engine downloading, ${engine.pct}%`}>
           <LoaderCircle className="spin" size={13} aria-hidden="true" />
           <span>Engine downloading — {engine.pct}%</span>
