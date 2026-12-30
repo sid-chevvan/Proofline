@@ -99,7 +99,8 @@ test('confusion pairs, agreement, and clarity rewrites', () => {
   assert.deepEqual(grammarOnly('In light of the fact that it rained, we stayed.'), [
     ['In light of the fact that', ['Because'], false],
   ]);
-  assert.deepEqual(grammarOnly('It was a very good result.'), [['very', [], true]]);
+  assert.deepEqual(grammarOnly('It was a very good result.'), []);
+  assert.deepEqual(grammarOnly('I really love this result very much.'), []);
   assert.deepEqual(grammarOnly('A sufficient number of tickets remain.'), [
     ['A sufficient number of', ['Enough'], false],
   ]);

@@ -477,8 +477,11 @@ function rules(text) {
 
   // Filler adverbs: usually cuttable without loss — except when they carry
   // real feeling (“I really love this”), where cutting flattens the tone.
+  // "very"/"really" were removed 2026-12-30: on the untouched RAID holdout
+  // they fired 3x more on human text than machine text (0.72/0.53 vs
+  // 0.23/<0.20 per 1000w) — normal intensifiers, not slop signals.
   const emotionWords = new Set(['love', 'hate', 'want', 'need', 'hope', 'wish', 'enjoy', 'appreciate', 'glad', 'happy', 'sad', 'miss', 'thank', 'like', 'prefer', 'worry', 'fear', 'care', 'mean', 'best', 'greatest', 'worst']);
-  for (const weak of ['very', 'really', 'literally', 'basically']) {
+  for (const weak of ['literally', 'basically']) {
     plain(issues, text, new RegExp(`\\b${weak}\\b`, 'gi'), (before) => `Cut “${before}”. It rarely adds meaning.`, (m) => {
       const ahead = text.slice(m.index + m[0].length).trimStart().split(/\s+/).slice(0, 2)
         .map((w) => w.toLowerCase().replace(/[^a-z]/g, ''));

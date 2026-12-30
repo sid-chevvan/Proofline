@@ -214,9 +214,10 @@ contraction-explicit prompt, +151 — tone-lost was round 3's biggest reject
 class after slop-inside; round 5 on the final 33 added +3). Deterministic
 audit 2026-12-30 (`.cache/audit_coverage.mjs`, through the exact lookup
 chain; `SLOP_REPLACEMENTS`/`patternReplacement` are exported for it):
-**8,700/8,700 phrases covered, generic-cut fallback 0** — hand dict
-72 replace + 6 cut, generated map 8,497, pattern transforms 101 replace +
-24 cut. The last 128 phrases were template families (announce/share
+**8,698/8,698 phrases covered, generic-cut fallback 0** (2026-12-30 flag
+inspection removed neutral “by combining”/“by understanding” from the
+phrase list) — hand dict 72 replace + 6 cut, generated map 8,495, pattern
+transforms 101 replace + 24 cut. The last 128 phrases were template families (announce/share
 variants, “it's crucial/worth noting…”, “in today's …”, “in this article,
 we'll delve into…”, greeting formulas, truncated fragments), closed with
 truncation-aware pattern branches. Caveat: a few pattern branches are
@@ -247,7 +248,7 @@ Rewrite engine (integrated 2026-12-30 from `proofline-rebrand` `da9b3e3` as
 in `findIssues`. The 365 MB model downloads only when the panel is used.
 
 Engine loading (`engine.mjs`): byte-weighted progress across slop model
-(105,520 B phrases + 495,904 B replacements = 601,424 B, streamed fetch in
+(105,490 B phrases + 495,845 B replacements = 601,335 B, streamed fetch in
 `slop.mjs`) and spelling dictionary (554,848 B, streamed in the
 worker with progress messages). Footer shows spinner + “Engine downloading — NN%”
 + bar while loading, “Engine unavailable — reload to retry” on failure, nothing
@@ -380,6 +381,19 @@ Backups for every shipped generation live in `.cache/` (`model-shipped-backup.js
   edges. Two fixed that day: Pronoun-I matched the “i” in “i.e.” (116→104 human
   flags), and Disguised-characters flagged wholly Cyrillic/Greek words such as
   Russian names (now requires Latin majority or an invisible character).
+- **Span-level flag inspection (2026-12-30)**: the font's user-visible
+  underlines are *not* the document scores above — identical across
+  ss01/ss02/ss03 features (the features carry scores; the dictionary lookup
+  carries flags). On human texts: 9.3% of texts have ≥1 underlined span,
+  0.17% of characters flagged (machine: 39.5% / 1.20%); abstracts worst at
+  35.5% of texts, but sampled flags there are mostly genuine stock phrases
+  (“plays a significant role”, “paves the way for”, “Moreover,”). Two fixes
+  from inspection: “very”/“really” filler-cut rules removed from the editor
+  (fired 0.72/0.53 per 1000w on human vs 0.23/<0.20 on machine — anti-signal);
+  neutral “by combining”/“by understanding” removed from the phrase list.
+  Editor human noise after fixes: 9.6 issues/1000w (was 10.8), slop 0.6/1000w
+  unchanged. Remaining human editor noise is mostly style-kind (long
+  sentence, passive voice on abstracts), which is advice, not error flags.
 - **Font CUES case/coverage edges**: a few final-set targets still miss in font
   position (e.g. sentence-initial “Read that again” is excluded editor-side for
   precision; font handling is separate — check `build.py` CUES guards before

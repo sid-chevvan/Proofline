@@ -198,3 +198,16 @@ works, what was decided and why, and what to do next, from these files alone.
   remaining template fragments closed the last 33 generic-cut fallbacks:
   **8,700/8,700 covered (100.00%)** — hand 72+6 cut, generated 8,497,
   patterns 101+24 cut, none 0. Tests 20/20.
+
+### 2026-12-30 — User-visible flag inspection + noise fixes
+
+- Looked at the actual flags users see (not document scores): font span
+  flags are identical across ss01/ss02/ss03 and sparse on human text
+  (9.3% of human texts have ≥1 underline, 0.17% of characters; machine
+  39.5% / 1.20%). Sampled human flags are mostly genuine stock phrases in
+  academic boilerplate.
+- Fixes: removed “very”/“really” filler-cut rules (anti-signal: fired more
+  on human than machine text) and neutral “by combining”/“by understanding”
+  phrases. Editor human noise 10.8→9.6 issues/1000w, slop unchanged at
+  0.6/1000w. Font rebuilt, all eval sets identical to baseline, coverage
+  audit still 100% (8,698/8,698).
