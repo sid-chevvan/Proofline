@@ -227,3 +227,10 @@ works, what was decided and why, and what to do next, from these files alone.
   “Tab to apply”. The separate change row was removed from the suggestion
   card, which now keeps only the explanation, buttons, and Tab hint.
   Verified in Chrome (preview appears/clears correctly, Tab still applies).
+
+### 2026-12-30 — Completion follows intent (“sink in”, not “sink into”)
+
+- Ghost completion no longer skips cliché continuations: after
+  “Let that sink ” it offers “in” (the idiom the user is writing) instead of
+  steering to “into”. The checker flags the completed cliché afterwards and
+  offers the plain replacement. Verified in Chrome end to end.

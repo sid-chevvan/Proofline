@@ -220,20 +220,29 @@ test('completion uses the phrase bank, the page, and word endings', () => {
   assert.equal(ask('repre'), null);
 });
 
-test('completion disappears mid-block, after a sentence, and on clichés', () => {
+test('completion disappears mid-block and after a sentence', () => {
   assert.equal(ask('We show', ' that the matrix is'), null);
   assert.equal(ask('Done. '), null);
-  assert.equal(ask("in today's "), null);
 });
 
-test('anti-slop ranking skips the cliché and takes the next candidate', () => {
+test('completion follows the user intent, even into a cliché the checker then flags', () => {
   const mixed = 'We must delve into the intricacies of innovation. We must examine the data carefully.';
   const mixedModel = buildModel([mixed]);
   const result = complete({
     before: 'We must ', after: '', docText: mixed, docCaret: mixed.length,
     models: [mixedModel], slop,
   });
-  assert.equal(result.text, 'examine');
+  assert.ok(result.text.startsWith('delve'));
+  // The screenshot case: "Let that sink" completes to "in" (the idiom),
+  // not steered to "into"; findIssues then flags the cliché with a fix.
+  const sinkText = 'Let that sink in for a moment. Let that sink into the water slowly.';
+  const sinkModel = buildModel([sinkText]);
+  const sink = complete({
+    before: 'Let that sink ', after: '', docText: sinkText, docCaret: sinkText.length,
+    models: [sinkModel], slop,
+  });
+  assert.ok(sink.text.startsWith('in'));
+  assert.deepEqual(findIssues('Let that sink in.', slop)[0].replacements, ['Consider that']);
 });
 
 test('word completion learns repeated terms and rejects clichés', () => {

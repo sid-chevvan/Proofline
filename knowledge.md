@@ -261,6 +261,15 @@ Chrome via `.cache/shot_hover_preview.py` (preview appears at the span,
 clears on move-away, card has no change row, Tab rewrites the text).
 Spelling's wavy underlines keep their own click menu (separate component).
 
+Completion intent (fixed 2026-12-30): ghost completion predicts what the user
+is writing and is *not* slop-censored — the anti-slop skip that steered
+“Let that sink ” to “into” instead of “in” is removed from all phrase paths
+(doc/bank/model continuations + final guard in `autofill.mjs`); the checker
+flags the completed cliché afterwards with its replacement. Word-level
+completion still avoids single slop words (`SLOP_WORDS`). Verified in Chrome:
+ghost after “Let that sink ” is “in”, Tab accepts it, hover preview then
+shows “Let that sink in → Consider that”.
+
 Engine loading (`engine.mjs`): byte-weighted progress across slop model
 (105,490 B phrases + 495,845 B replacements = 601,335 B, streamed fetch in
 `slop.mjs`) and spelling dictionary (554,848 B, streamed in the

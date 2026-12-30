@@ -470,7 +470,6 @@ function continuationFromDoc(docText, docCaret, tail, context, slop) {
       if (!phrase) continue;
       const words = phrase.split(/\s+/).slice(0, 5).join(' ').slice(0, 34);
       if (words.length < 2) continue;
-      if (slopIn(context + ' ' + words, slop)) continue;
       hits++;
       return { text: words, score: size * 10 + hits };
     }
@@ -483,7 +482,7 @@ function continuationFromBank(tail, context, slop) {
     const found = BANK[tail.slice(-size).join(' ')];
     if (!found) continue;
     for (const text of found) {
-      if (!text || slopIn(context + ' ' + text, slop)) continue;
+      if (!text) continue;
       return { text, score: size * 20 };
     }
   }
@@ -507,7 +506,7 @@ export function continuationFromModel(models, tail, context, slop) {
         ctx = [...ctx, more.text];
       }
       const text = detokenize(tokens);
-      if (!text || slopIn(context + ' ' + text, slop)) continue;
+      if (!text) continue;
       const score = next.count - (isPunctuation(text) ? 5 : 0);
       if (!best || score > best.score) best = { text, score };
     }
@@ -547,7 +546,10 @@ export function complete({ before, after, docText, docCaret, models, slop }) {
       text = ' ' + text;
     }
     if (text.length < 2 || text.length > 44) return null;
-    if (slopIn(before.slice(-120) + ' ' + text, slop)) return null;
+    // No slop censorship here: completion predicts what the user is writing
+    // (e.g. "in" after "Let that sink"), and the checker flags the cliché
+    // afterwards with a replacement. Steering to "into" silently rewrote
+    // the user's meaning.
     return { text, kind: 'phrase' };
   }
   if (suffix) return { text: suffix, kind: 'word' };
