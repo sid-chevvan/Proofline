@@ -53,6 +53,8 @@ function blocks(doc) {
 export default function Grammar({ editor, enabled, edit, notice }) {
   const [count, setCount] = useState(0);
   const [menu, setMenu] = useState(null);
+  const [preview, setPreview] = useState(null);
+  const hoverKey = useRef(null);
   const issues = useRef([]);
   const ignored = useRef(new Set());
   const slop = useRef(null);
@@ -75,6 +77,7 @@ export default function Grammar({ editor, enabled, edit, notice }) {
       issues.current = [];
       setCount(0);
       setMenu(null);
+      setPreview(null);
       CSS.highlights?.delete('grammar');
       CSS.highlights?.delete('plain-style');
       return undefined;
@@ -95,7 +98,7 @@ export default function Grammar({ editor, enabled, edit, notice }) {
     let frame;
     let scrollFrame;
 
-    const hide = () => { openKey.current = null; setMenu(null); };
+    const hide = () => { openKey.current = null; setMenu(null); hoverKey.current = null; setPreview(null); };
     const clear = () => {
       CSS.highlights?.delete('grammar');
       CSS.highlights?.delete('plain-style');
@@ -199,6 +202,8 @@ export default function Grammar({ editor, enabled, edit, notice }) {
           ? { left, top: rect.bottom + 8 }
           : { left, bottom: innerHeight - rect.top + 8 };
         openKey.current = issue.key;
+        hoverKey.current = null;
+        setPreview(null);
         setMenu({ issue, style, focus });
       } catch { hide(); }
     }
@@ -357,6 +362,29 @@ export default function Grammar({ editor, enabled, edit, notice }) {
       if (!next) pendingAuto.current = false;
     };
 
+    // Hover preview: the change diff floats at the underlined span itself
+    // (all kinds: grammar, style, slop), so the card only explains + acts.
+    const clearHover = () => {
+      if (hoverKey.current) { hoverKey.current = null; setPreview(null); }
+    };
+    const onHover = (event) => {
+      if (blocked() || openKey.current) return clearHover();
+      const pos = view.posAtCoords({ left: event.clientX, top: event.clientY });
+      const issue = pos && issues.current.find((i) => i.from <= pos.pos && i.to >= pos.pos
+        && (i.replacements[0] || i.remove));
+      if (!issue) return clearHover();
+      if (hoverKey.current === issue.key) return;
+      try {
+        const rect = rangeFor(view, issue.from, issue.to).getBoundingClientRect();
+        const left = Math.max(8, Math.min(rect.left - 8, innerWidth - 300));
+        const style = rect.bottom + 72 < innerHeight
+          ? { left, top: rect.bottom + 6 }
+          : { left, bottom: innerHeight - rect.top + 6 };
+        hoverKey.current = issue.key;
+        setPreview({ issue, style });
+      } catch { clearHover(); }
+    };
+
     editor.on('transaction', transaction);
     document.addEventListener('keydown', keys, true);
     document.addEventListener('pointerdown', outside);
@@ -364,6 +392,8 @@ export default function Grammar({ editor, enabled, edit, notice }) {
     document.addEventListener('fix-writing', applyAll);
     document.addEventListener('slop-grammar-auto', autoToggle);
     view.dom.addEventListener('click', click);
+    view.dom.addEventListener('pointermove', onHover);
+    view.dom.addEventListener('pointerleave', clearHover);
     paper?.addEventListener('scroll', scroll, true);
     window.addEventListener('resize', resize);
     if (slop.current) scan();
@@ -381,6 +411,8 @@ export default function Grammar({ editor, enabled, edit, notice }) {
       document.removeEventListener('fix-writing', applyAll);
       document.removeEventListener('slop-grammar-auto', autoToggle);
       view.dom.removeEventListener('click', click);
+      view.dom.removeEventListener('pointermove', onHover);
+      view.dom.removeEventListener('pointerleave', clearHover);
       paper?.removeEventListener('scroll', scroll, true);
       window.removeEventListener('resize', resize);
       clear();
@@ -393,6 +425,7 @@ export default function Grammar({ editor, enabled, edit, notice }) {
       removeIssue.current = null;
       ignoreIssue.current = null;
       setMenu(null);
+      setPreview(null);
     };
   }, [editor, enabled]);
 
@@ -432,21 +465,6 @@ export default function Grammar({ editor, enabled, edit, notice }) {
             </button>
           </div>
           <p>{menu.issue.message}</p>
-          {(menu.issue.replacements[0] || menu.issue.remove) && (
-            <>
-              <p className="writing-change"
-                aria-label={menu.issue.replacements[0]
-                  ? `Change “${menu.issue.text}” to “${menu.issue.replacements[0]}”`
-                  : `Remove “${menu.issue.text}”`}>
-                <s>{visibleSpace(menu.issue.text)}</s>
-                <span aria-hidden="true">→</span>
-                {menu.issue.replacements[0]
-                  ? <strong>{visibleSpace(menu.issue.replacements[0])}</strong>
-                  : <span className="writing-cut">Remove this</span>}
-              </p>
-              <p className="writing-tab"><kbd>Tab</kbd> {menu.issue.replacements[0] ? 'to apply' : 'to remove'}</p>
-            </>
-          )}
           <div className="writing-actions">
             {menu.issue.replacements.map((value, index) => (
               <button type="button" key={index} className={index === 0 ? 'primary' : ''}
@@ -462,6 +480,9 @@ export default function Grammar({ editor, enabled, edit, notice }) {
             )}
             <button type="button" onClick={() => ignoreIssue.current?.(menu.issue)}>Ignore</button>
           </div>
+          {(menu.issue.replacements[0] || menu.issue.remove) && (
+            <p className="writing-tab"><kbd>Tab</kbd> {menu.issue.replacements[0] ? 'to apply' : 'to remove'}</p>
+          )}
           <div className="writing-rewrite">
             <button type="button" onClick={() => {
               const issue = menu.issue;
@@ -479,6 +500,16 @@ export default function Grammar({ editor, enabled, edit, notice }) {
               {grammar > 1 && <button type="button" onClick={() => fixAll.current?.()} id="fix-writing">Fix all grammar</button>}
             </div>
           )}
+        </div>
+      )}
+      {preview && !menu && (
+        <div className="writing-preview" style={preview.style} aria-hidden="true">
+          <s>{visibleSpace(preview.issue.text)}</s>
+          <span>→</span>
+          {preview.issue.replacements[0]
+            ? <strong>{visibleSpace(preview.issue.replacements[0])}</strong>
+            : <span className="writing-cut">Remove this</span>}
+          <span className="writing-preview-tab"><kbd>Tab</kbd> {preview.issue.replacements[0] ? 'to apply' : 'to remove'}</span>
         </div>
       )}
     </>

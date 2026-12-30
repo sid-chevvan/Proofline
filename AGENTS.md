@@ -219,3 +219,11 @@ works, what was decided and why, and what to do next, from these files alone.
   replacement (edge spaces shown as ␣), with “Tab to apply” right under it.
   Verified in Chrome: panel renders for a spacing error and Tab applies the
   fix to the document text.
+
+### 2026-12-30 — Hover change preview on underlined text
+
+- Hovering any underlined span (grammar, style, or slop) now shows the
+  struck-through change preview anchored at that spot in the text, with
+  “Tab to apply”. The separate change row was removed from the suggestion
+  card, which now keeps only the explanation, buttons, and Tab hint.
+  Verified in Chrome (preview appears/clears correctly, Tab still applies).

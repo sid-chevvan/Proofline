@@ -247,14 +247,19 @@ Rewrite engine (integrated 2026-12-30 from `proofline-rebrand` `da9b3e3` as
 `slop.mjs`). It layers under the generated-replacement map, which still wins
 in `findIssues`. The 365 MB model downloads only when the panel is used.
 
-Suggestion panel format (Grammarly-style, 2026-12-30): category title chip
-(e.g. “Spacing”, “Extra punctuation”, “AI cliché”) → one-sentence explanation
-of the error (`issue.message`) → change row showing the exact spanned text
-struck through → first replacement (`Remove this` for cuts; edge spaces shown
-as ␣ so spacing fixes are visible) → “Tab to apply/remove” hint, then the
-action buttons. Tab applies the first replacement when the caret is inside
-the span (`applyAtCaret` in `Grammar.js`); verified in Chrome via
-`.cache/shot_grammar_panel.py` (panel text + Tab actually rewrites the text).
+Suggestion UI (Grammarly-style, 2026-12-30): hovering any underlined span
+(grammar, style, or slop — everything `Grammar.js` paints) shows a preview
+bubble anchored at that span in the text: exact spanned text struck through
+→ first replacement (`Remove this` for cuts; edge spaces shown as ␣ so
+spacing fixes are visible) + “Tab to apply/remove”. Moving away, scrolling,
+or opening the card clears it. The click/F8 card keeps only the category
+title chip (e.g. “Spacing”, “AI cliché”), the one-sentence explanation
+(`issue.message`), the action buttons, and the Tab hint — the change row
+moved out of the card into the hover preview. Tab applies the first
+replacement when the caret is inside the span (`applyAtCaret`); verified in
+Chrome via `.cache/shot_hover_preview.py` (preview appears at the span,
+clears on move-away, card has no change row, Tab rewrites the text).
+Spelling's wavy underlines keep their own click menu (separate component).
 
 Engine loading (`engine.mjs`): byte-weighted progress across slop model
 (105,490 B phrases + 495,845 B replacements = 601,335 B, streamed fetch in
