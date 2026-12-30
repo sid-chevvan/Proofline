@@ -22,6 +22,11 @@ const blocked = () => layers.some((selector) => {
   return !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
 });
 const paperFor = (editor) => editor?.view?.dom?.closest('.paper');
+// Edge spaces are invisible in the strikethrough change row (the whole point
+// of a spacing fix), so show them as ␣.
+const visibleSpace = (s) => s
+  .replace(/^\s+/, (m) => '␣'.repeat(m.length))
+  .replace(/\s+$/, (m) => '␣'.repeat(m.length));
 
 function blocks(doc) {
   const found = [];
@@ -427,6 +432,21 @@ export default function Grammar({ editor, enabled, edit, notice }) {
             </button>
           </div>
           <p>{menu.issue.message}</p>
+          {(menu.issue.replacements[0] || menu.issue.remove) && (
+            <>
+              <p className="writing-change"
+                aria-label={menu.issue.replacements[0]
+                  ? `Change “${menu.issue.text}” to “${menu.issue.replacements[0]}”`
+                  : `Remove “${menu.issue.text}”`}>
+                <s>{visibleSpace(menu.issue.text)}</s>
+                <span aria-hidden="true">→</span>
+                {menu.issue.replacements[0]
+                  ? <strong>{visibleSpace(menu.issue.replacements[0])}</strong>
+                  : <span className="writing-cut">Remove this</span>}
+              </p>
+              <p className="writing-tab"><kbd>Tab</kbd> {menu.issue.replacements[0] ? 'to apply' : 'to remove'}</p>
+            </>
+          )}
           <div className="writing-actions">
             {menu.issue.replacements.map((value, index) => (
               <button type="button" key={index} className={index === 0 ? 'primary' : ''}
@@ -453,9 +473,6 @@ export default function Grammar({ editor, enabled, edit, notice }) {
             </button>
             <span>Whole sentence · local model</span>
           </div>
-          {(menu.issue.replacements[0] || (menu.issue.remove && !menu.issue.replacements.length)) && (
-            <p className="writing-tab"><kbd>Tab</kbd> {menu.issue.replacements[0] ? 'applies the first fix' : 'removes it'}</p>
-          )}
           {issues.current.length > 1 && (
             <div className="writing-foot">
               <button type="button" onClick={() => review.current?.()}>Next issue</button>

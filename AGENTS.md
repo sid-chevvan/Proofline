@@ -211,3 +211,11 @@ works, what was decided and why, and what to do next, from these files alone.
   phrases. Editor human noise 10.8→9.6 issues/1000w, slop unchanged at
   0.6/1000w. Font rebuilt, all eval sets identical to baseline, coverage
   audit still 100% (8,698/8,698).
+
+### 2026-12-30 — Grammarly-style suggestion panel
+
+- Suggestion cards now present like Grammarly: category title, a one-sentence
+  explanation of the error, then the change as struck-through old text →
+  replacement (edge spaces shown as ␣), with “Tab to apply” right under it.
+  Verified in Chrome: panel renders for a spacing error and Tab applies the
+  fix to the document text.
