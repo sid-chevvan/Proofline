@@ -1,0 +1,267 @@
+# Proofline — knowledge base for agents
+
+Maintained by agents. **Update this file whenever code, models, or data change, and fix
+anything here that stops being true.** Numbers below are measured, not aspirational;
+re-measure before quoting them elsewhere. Companion: `AGENTS.md` (human rules + changelog).
+
+## How to use this document
+
+- New agent? Read this top to bottom, then `AGENTS.md`, then `DESIGN.md`/`README.md`.
+- Changing something? Find its section first; respect the gates listed there.
+- Found an inaccuracy here? Fix it in the same change, and note it in `AGENTS.md` changelog.
+- Every turn that changes behaviour, models, or data: update this file and the
+  `AGENTS.md` changelog before committing.
+
+## System overview
+
+Proofline is a local AI-free writing app (Next.js editor in `playground/`, Windows
+desktop shell in `desktop/`, offline demo in `dist/index.html`). Detection has four layers:
+
+1. **Font cliché underlines (GSUB `calt` + COLR)** — `build.py`. Instant, no JS needed.
+2. **Three GPOS scorers in the font** (`ss01` probability student, `ss02` conservative
+   v2, `ss03` rank): enabling a feature changes glyph advances by learned integer
+   weights per character n-gram; the app measures the summed advance delta.
+3. **Combined tree classifier** (`dist/combined.js`, 55 small trees over ss01+ss02
+   widths + lengths), fitted on the calibration/dev split against teacher probabilities.
+4. **Editor stacks** (browser): grammar/plain-language rules + cliché matcher +
+   spelling worker (`playground/app/`), plus the optional MiniLM neural model
+   (`dist/neural.js`, loaded only when selected in the offline editor).
+
+## 1. Font phrase model (`build.py`, `positioning.py`, `typography.py`)
+
+Pipeline (`build.py:262-309`): load `source/inter-regular.ttf` → apply typography
+design → build character classes (case-insensitive letters, curly/straight apostrophe
+equivalence) → paint `.flag` glyphs (COLR v0, red wavy rule, metrically identical to
+base glyphs) → emit `Paint`+`calt` feature string → dictionary lookup spliced into
+`calt` after `Paint` → restore original kerning/layout (cloning rows for `.flag`
+twins) → compile ss01/ss02/ss03 GPOS → rewrite thresholds in `dist/index.html` →
+save TTF + WOFF2.
+
+Phrase sources (9,039 dictionary phrases + 389 learned pairs at last build):
+
+| File | Format | Count |
+|---|---|---|
+| `source/phrases.txt` | lowercase lines, `{a\|b}` templates expand by cross-product | 159 lines → ~7.5k expansions |
+| `source/cues.txt` | plain lowercase phrases | 1,322 |
+| `source/mined.txt` | plain lowercase phrases, many prefix variants | 213 |
+| `source/training.txt` | blocks of `(+|-) left right` two-token rows; Naive Bayes scores every left×right pair, threshold ≥1.1 | 2 blocks (43 + 107 rows) → 389 pairs |
+
+Gotchas that matter:
+
+- Source phrases must be lowercase and use only class-covered characters
+  (`a-z`, space, `,.-?!—:0123456789`, `'`) or the build raises `KeyError`.
+- Word boundaries are letter-class guards (before/after glyph must not be a letter
+  or its `.flag` twin) — this is what stops `game changersaurus` matching.
+- 17 hard-coded CUES in `build.py:166-184` are *subtracted* from the dictionary and
+  matched by feature-string rules instead (incl. “it's not just …, it's …” gap
+  patterns). Editing `phrases.txt` does not affect CUES; several have trailing-letter
+  guards, so sentence-position variants can miss.
+- Longest-first ordering within batches of 95: adding a short generic phrase can
+  shadow longer ones. Template expansion is multiplicative — beware accidental blow-up.
+- `.flag` glyphs must stay metrically identical; `eval/check.py` and
+  `eval/typography.py` assert calt on/off shaping equality (glyphs + advances).
+- Scorer thresholds live *outside* the font (JSONs only rewrite demo cutoffs);
+  changing weights requires `build.py`, changing only a threshold changes nothing.
+- Literal-sense traps live in `eval/contract.txt` / `eval/context.txt` (exact bracket
+  spans must match): e.g. `unlock the front door`, `a decade`, `rich tapestry of
+  wool`. New phrases must not flag these.
+
+Current gate status (last full run): blind 59/60 FA 2/60 · validation 57/60 FA 0 ·
+final 98/100 FA 0 · release 95/100 FA 0 · unseen 115/120 FA 0 · **extra 93/100 FA 2/100**
+(gate: ≥75% coverage, ≤5% FA per set; extra was 55/100 before the 2026-12 rounds).
+
+## 2. Scorers, training data, and provenance
+
+Shared pipeline: `encode()` (`training/train.py:15-19`: digits→`0`, strip to
+`[a-zA-Z0 ,.'?!:;-]`, collapse spaces, pad with spaces) → char n-grams 1–6, case kept →
+CountVectorizer vocabulary of **256,311** features (`min_df=80`, fit on train only;
+`.cache/distill.npz` 119,144×256,311, `.cache/validation.npz` 7,424×256,311).
+
+| Scorer | Labels | Fit | Budget → shipped weights |
+|---|---|---|---|
+| ss01 probability (`source/model.json`) | Teacher soft probs (DualDet-v3-9B), target `2·ai−1` | SGDRegressor (see §7 for current RAID-trained values) | 80,000 |
+| ss02 conservative (`training/v2.json`) | True authorship | LinearSVC C=3 | 15,999, threshold only (no temperature) |
+| ss03 rank (`source/rank.json`) | True authorship, teacher-confidence weighted; paraphrase pairs weighted 4/2 | LinearSVC two-stage (C=0.125 select 48k → C=1 refit, idf scaling) | 47,533, threshold 1292 |
+| Combined trees (`dist/combined.js`) | Teacher soft probs on dev split | HistGradientBoosting (55 trees, ≤8 leaves) over [ss02, ss01, chars, words] | refit **after** ss01 changes |
+
+### Data provenance (real vs synthetic — read before training anything new)
+
+| Corpus | Text | Labels | Role |
+|---|---|---|---|
+| HC3 | Real human + ChatGPT answers | True (dataset) | train/dev |
+| MAGE train/valid | Real human + GPT-3.5-Turbo | True | train/dev |
+| HAPC parallel | Real human docs + GPT-4o/mini, Llama-3-70B continuations | True (generator identity) | train/dev by document groups |
+| Research abstracts | Real + ChatGPT abstracts | True | train/dev |
+| COAI + MAGE-OOD GPT-4 | Real human + AI | True | **held-out eval only** |
+| HAPC reserve (490 pairs) | Same generators | True | **eval only**, shingle-overlap screened |
+| Teacher probs (`training/ecogpt-probabilities.json`) | — | **Synthetic labels**: DualDet-v3-9B scored all train+dev passages | ss01/neural targets; rank confidence weights |
+| Paraphrase augment | **Synthetic text**: Qwen3-4B rewrites of human train passages | by construction (human=0) | rank training only — see quality warning below |
+| RAID train (`liamdugan/raid`) | Real human + 11 published generators, 8 English domains | **True** | external eval + (from 2026-12-30) training rows |
+
+Split discipline: HC3 sorted by question hash (first 500 pairs are also the held-out
+`slop-docs` eval), document-group splits for HAPC, normalized-text dedup everywhere,
+and `training/supervision.py` asserts sha256 of the serialized `[dev, train]` split
+(`1b2456aa…`) — if corpus downloads don't reproduce it exactly, stop and investigate
+rather than regenerating teacher labels casually. Sizes: dev 7,424 texts (3,712 pairs),
+train 119,144 (59,572 pairs). Windows gotcha: run Python with `PYTHONUTF8=1` or
+`corpus.py` dies on cp1252 decoding.
+
+Paraphrase quality warning (measured 2026-12-30): 25.4% of locally generated rewrites
+contained a listed cliché. Since rewrites are of *human* passages labelled human,
+that teaches “cliché = human”. Filtering rewrites through the matcher improved the
+rank candidate (reserve 88.0%→89.2%) but it still lost to shipped (91.4%) — see §7.
+
+Reproduction order (local CPU except where marked):
+`corpus.py → transfer.py → supervision.py → reserve.py` (downloads pinned HF
+revisions) → teacher scoring is Modal/GPU-only and saved probs are reused by default →
+`distill.py → fit_student.py → cp student.json source/model.json → build.py` →
+paraphrase generation (GPU) → `refit.py → cp rank.json source/rank.json → build.py` →
+`combine.py → eval/combined.py`. Full text: `DESIGN.md:44-116`.
+
+## 3. Neural MiniLM (`training/neural.py`, `dist/neural.js`)
+
+- Backbone pinned: `sentence-transformers/all-MiniLM-L6-v2` rev `1110a243…`
+  (6 layers, hidden 384, 12×32 heads). Reference recipe (Modal H100): soft labels
+  `1 − teacher-human`, ≤320 tokens, BCE, AdamW 3e-5→OneCycle peak 4e-5, batch 96,
+  length-bucketed batching, 3 epochs, checkpoint selected by
+  `agreement − 0.3·MAE` on dev.
+- Export is a **hand-built ONNX graph** (`training/export_neural.py`): literals
+  `range(6)`, `[−1,12,32]`, 384, erf-GELU; row-wise int8 weights, FP32 arithmetic;
+  single unpadded `ids` input → sigmoid output. Changing backbone shape means
+  editing the graph builder (L12 = change the range).
+- Packaging (`training/package_neural.py`): onnxruntime-web JS + wasm + base64
+  network + vocab + `training/neural-browser.js` (hand-rolled WordPiece) →
+  `dist/neural.js` (~46MB). Loads lazily only when “MiniLM” is selected in the
+  offline editor; never affects underlines.
+- Gates: `eval/neural.py` browser agreement vs GPU scores >0.98 and MAE <0.02;
+  `eval/fidelity.py` MiniLM rows measure teacher agreement (see §5).
+- Local GPU retrains (RTX 5090, Windows venv): scripts live in
+  `%TEMP%\opencode\` (`train_neural_local.py` 5-epoch, `train_neural_ema.py`
+  3-epoch+EMA, `train_neural_raid.py` RAID fine-tune). Copy the winner to
+  `.cache/neural/model.safetensors`, then `export_neural.py` +
+  `package_neural.py`, regenerate `eval/neural-scores.json` from the float
+  checkpoint, and re-run `eval/neural.py`.
+- Gotchas: scripts using multiprocessing spawn need a `__main__` guard (vLLM
+  crashed without one); on this laptop vLLM must use `VLLM_ATTENTION_BACKEND=
+  TRITON_ATTN` + `enforce_eager=True` (FlashAttention 2 dies silently on Blackwell
+  sm_120 during profiling). Training itself runs fine natively on Windows.
+
+Current shipped checkpoint: RAID fine-tune (`.cache/neural-raid`, init from the
+EMA-run winner `.cache/neural-local2`), exported to `dist/neural.js`.
+Dev int8 score 0.8572 (vs 0.8668 previous) but true-label metrics up everywhere —
+see §7.
+
+## 4. Editor behaviour (`playground/app/`)
+
+Detection stack per paragraph (`writing-rules.mjs:findIssues`): grammar rules →
+plain-language rewrites → slop-matcher clichés → prune (sort by start, longest
+first, grammar wins ties; overlapping later issues dropped). Issue kinds:
+`grammar`, `style` (Plain wording / Passive voice / Long sentence), `slop`
+(AI cliché, with `SLOP_REPLACEMENTS`: phrase→plain rewrite, or `''` = cut).
+
+Autocorrect-while-typing (`Grammar.js`): only `AUTO_TITLES` grammar issues with
+exactly one replacement, applied on the debounced scan when the caret is within
+2 chars after the issue — or, for `Capitalization`/`Pronoun I` only, still inside
+the immediately following word with no sentence boundary crossed. Toggle persists
+in `localStorage['slop.grammar.auto']`.
+
+**Tone preservation is a hard rule** (see AGENTS.md): contractions stay contractions
+(`wasnt`→`wasn’t`, `could of`→`could’ve`, never “…not” expansions of contractions);
+formal input keeps formal corrections; slang (`gonna, wanna, kinda, dunno, gimme…`)
+is never flagged — the speller's excluded set (`Spelling.js`) and the absence of
+grammar rules for slang enforce this. Filler cuts (`very/really/literally/basically`)
+are suggestion-only and exempt when the next two words indicate emotion
+(love/want/best/…) so “I really love this” is untouched. Verified by
+`audit_tone` runs on slang/formal/emotional sentences + RAID human texts
+(human issue rate 11.1/1000w vs machine 26.4/1000w after tuning).
+
+Engine loading (`engine.mjs`): byte-weighted progress across slop model (104,452 B,
+streamed fetch in `slop.mjs`) and spelling dictionary (554,848 B, streamed in the
+worker with progress messages). Footer shows spinner + “Engine downloading — NN%”
++ bar while loading, “Engine unavailable — reload to retry” on failure, nothing
+when ready (hidden in TeX mode). Font underlines work immediately regardless.
+
+## 5. Evaluation gates — what to run, what “pass” means
+
+| Gate | Command (repo root) | Pass condition |
+|---|---|---|
+| Phrase sets | `.\.venv\Scripts\python.exe eval\check.py dist\Proofline.ttf --extra` (×6 sets) | contract exact-match **and** coverage ≥75%, FA ≤5% per set |
+| Typography | `eval\typography.py` (+ `dist\Proofline.woff2`) | all asserts (kern signs, flag transparency, scorer/kern independence, Chrome font check) |
+| Fidelity | `eval\fidelity.py` | prints table; exit is **nonzero by design** unless max(Font, Font+classifier, MiniLM offline) agreement ≥0.99 (never yet met — compare rows, don't chase the exit code) |
+| Combined | `eval\combined.py` | browser scores match sklearn `.cache/combined.npy` to <1e-10 |
+| Neural browser | `eval\neural.py` | agreement >0.98 and MAE <0.02 vs GPU float scores |
+| Ranking | `eval\ranking.py` | 1%-FPR recall comparisons (heavy: font shaping + browser) |
+| Editor tests | `npm --prefix playground test` | all `node:test` cases in `playground/test-writing.mjs` |
+| App build | `npm --prefix playground run build` | static build incl. `assets.mjs` regenerating `slop-model.json` |
+
+Current fidelity headline (`eval/fidelity.json`, “all”): Font agreement 0.8619 /
+AUC 0.8833 · Font+classifier 0.8662 / 0.9084 · MiniLM GPU 0.8708 / 0.9338 ·
+MiniLM offline 0.8727 / 0.9338. (Teacher-agreement metrics — see §7 for why
+true-label metrics moved the other way.)
+
+## 6. External validation: RAID (never tune on the holdout)
+
+`liamdugan/raid` train split, `attack="none"`, English domains, first 160 words,
+≥40 words. External holdout = first 110 eligible rows per (domain × model) bucket
+= **5,280 texts** (`.cache/raid-sample.json`), reproduction-verified 5280/5280.
+Training rows = next 490 per bucket (`.cache/raid-train.json`, 23,520 rows).
+**Never train on the holdout.** Shipped-model scores on it (pre-RAID-training):
+ss01 AUC 0.8192 / recall@1% 0.1155 · rank AUC 0.8902 / 0.5541 ·
+MiniLM AUC 0.9280 / 0.5127. RAID generators are older (GPT-4 era and earlier);
+treat it as a generalization floor, not the ceiling of current generators.
+
+## 7. Model decisions log (2026-12-29/30 session — measured, gated)
+
+Dev = teacher-labelled validation (7,424 texts). “Merit” = agreement − 0.3·MAE vs teacher.
+
+| Model | Candidate | Dev merit / origin AUC | RAID holdout AUC / recall@1% | Decision |
+|---|---|---|---|---|
+| ss01 | shipped original (30k, soft) | 0.7855 / 0.9218 | 0.8192 / 0.1155 | — |
+| ss01 | sweep-1 (48k, 20ep) | 0.8016 / 0.9255 | — | superseded |
+| ss01 | sweep-2 (80k, 30ep) | 0.8105 / 0.9260 | — | superseded |
+| ss01 | **RAID true-label mix (80k, 30ep, RAID×3)** | 0.7962 / **0.9420** | **0.9506 / 0.5557** | **SHIPPED** (`source/model.json`, thr −5, temp 3911.2445) |
+| MiniLM | shipped (Modal 3ep) | int8 score 0.8592 | 0.9280 / 0.5127 | — |
+| MiniLM | local 5-epoch | float 0.8572 | — | rejected (below shipped) |
+| MiniLM | local 3ep+EMA raw ep1 | int8 **0.8668** | 0.9280 / 0.5127 | superseded |
+| MiniLM | **RAID fine-tune (EMA ckpt)** | int8 0.8572 / origin AUC 0.9818 | **0.9638 / 0.7120** | **SHIPPED** (`dist/neural.js`) |
+| Rank ss03 | shipped (Modal paraphrases) | pooled 0.62803, reserve 0.91429 | 0.8902 / 0.5541 | **kept** |
+| Rank ss03 | local regen, unfiltered paraphrases | pooled 0.60216, reserve 0.87959 | — | rejected |
+| Rank ss03 | local regen, cliché-filtered paraphrases | pooled 0.60863, reserve 0.89184 | — | rejected (both < shipped) |
+
+Why ss01/MiniLM shipped despite lower teacher-merit: teacher agreement is a proxy;
+on *true* authorship they improved everywhere measured (dev origin AUC, RAID AUC,
+RAID recall@1%, fidelity-table AUCs). Combined classifier refit after the ss01 swap
+(held-out agreement 0.8662, AUC 0.9084).
+
+Backups for every shipped generation live in `.cache/` (`model-shipped-backup.json`
+30k original, `model-sweep1-backup.json`, `model-sweep2-backup.json`,
+`student-shipped.onnx`, `rank.json`/`rank-clean.json`/`rank-noaug.json` candidates).
+
+## 8. Environment notes (this laptop)
+
+- GPU: RTX 5090 Laptop, 24GB. Windows venv `.venv` (Python 3.12) has
+  torch 2.10.0+cu128 — training MiniLM natively on Windows works.
+- WSL2 Ubuntu has its own venv (`.cache/wslvenv`) used only for vLLM paraphrase
+  generation: needs `VLLM_ATTENTION_BACKEND=TRITON_ATTN` + `enforce_eager=True`
+  (FlashAttention 2 segfaults silently on sm_120 during profiling; torch.compile/
+  CUDA-graph capture also wedged — eager avoids both). vLLM rate measured
+  ~81s per 1,024 paraphrases vs ~900s for HF `generate` on Windows.
+- HF datasets streaming (`datasets` package) works for RAID; first buckets fill
+  domain-by-domain (sorted), so full-domain coverage needs a long scan.
+- `uv pip install` inside non-login WSL shells can miss `uv` on PATH — use login
+  shells or absolute paths.
+
+## 9. Known limitations (do not rediscover these as bugs)
+
+- `fidelity.py` exits nonzero by design (99% teacher-agreement target never met by
+  any shipped model; EcoGPT itself is excluded from that max). Compare rows.
+- Checker heuristics (itsbatu skill scripts) still flag: role=group/listbox
+  containers whose focus is managed by inner controls; the suggestion panel's
+  Tab-apply handler (intentional, non-modal); sync localStorage handlers as
+  “pending buttons”; CodeMirror `outline:none` on the editor container (caret is
+  the indicator by design); `Blocks.js` internal `line.remove()`.
+- Editor matcher deliberately excludes literal-prone phrases the font keeps
+  (`EDITOR_EXCLUDE` in `slop.mjs`); editor coverage is therefore slightly below
+  font coverage on those phrases by design.
+- README benchmark prose (432-sentence aggregate) predates the per-set JSON
+  reports; trust `eval/Proofline-*.json` + `eval/fidelity.json` for current numbers.

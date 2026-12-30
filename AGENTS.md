@@ -5,3 +5,94 @@
 - Every release needs a `CHANGELOG.md` entry. Add a `## <version>` section (for example `## 0.0.3`) in the same commit that bumps `version` in `playground/package.json`, grouped under headings like "LaTeX editor", "Writing", "App feel" and "Fixes". Write in plain language for users, not commit messages.
 - The release workflow (`.github/workflows/release.yml`) copies that section into the GitHub release notes, so the changelog shows on the release page. Never ship a version bump without its changelog section.
 - Publishing or pushing needs the owner's explicit OK each time. `main` is protected; the owner can bypass it, others open a pull request.
+
+## Human rules (standing instructions from the owner)
+
+- **Do not overfit.** Never tune on a test set. Keep at least one untouched external
+  holdout (currently the RAID sample in `.cache/raid-sample.json` — never train on it)
+  and report it separately from the sets used for selection.
+- **Prefer high-quality real data over synthetic data of unknown quality.** Published
+  corpora and true authorship labels beat generated text and teacher opinions. When
+  synthetic data is unavoidable (teacher probabilities, generated paraphrases),
+  measure its contamination (e.g. cliché rate) and gate on held-out truth.
+- **Ship only gated winners.** A candidate replaces a shipped model only if it does
+  not regress the original gates *and* improves true-label metrics. Quarantined
+  candidates stay in `.cache/` with numbers recorded in `knowledge.md`.
+- **Preserve voice and tone.** Never flag slang as an error (gonna, wanna, kinda,
+  contractions without apostrophes are grammar's apostrophe job only). Rewrites keep
+  register: contractions stay contractions (`wasnt` → `wasn’t`, never `was not`),
+  formal stays formal, and emotional intensifiers (“really love”, “literally the
+  best”) are not cut. Verify replacements against real human writing before shipping.
+- **Watch that our own output is not slop.** Run the detectors over text we generate
+  (paraphrases, UI strings, docs) and fix hits that aren't intentional mentions.
+- **When done, commit and push** (owner bypasses protected `main`). State plainly what
+  is *not* done; never claim completion while a gated item is still outstanding.
+- The laptop GPU/CPU may be used at full capacity; parallelise independent work
+  (CPU training/fits alongside GPU training/generation).
+
+## Document maintenance (every turn)
+
+Two living documents, updated on **every turn** where anything changes, the user
+prompts a correction, or new information arrives:
+
+- **`knowledge.md`** — how the system actually works: architecture, data provenance,
+  model recipes, gates, measured numbers, decisions. Agents read it before changing
+  behaviour and fix any part of it they find wrong, in the same change.
+- **This changelog** (below) — one dated entry per meaningful change: what changed,
+  why, and the measured result. Append; never rewrite history. If a claim here or in
+  `knowledge.md` is contradicted by evidence, correct it and note the correction.
+
+## Changelog of changes
+
+### 2026-12-29 — Batu UI system + second-branch audit
+
+- Audited `0fd06a4` ("Center and square icons"): hand-tuned fractional paddings
+  replaced by formula geometry in `playground/app/batu.css` — equal end-slots,
+  square icon buttons (gap = (size−glyph)/2), nested padding R(outer)−r(inner),
+  viewport-clamped popups. Itsbatu skills applied across the app (UX writing
+  glossary + casing rules, responsive em/range queries, icon morphs, native-dialog
+  focus return, skip link, hover-intent tooltips, blended strokes, tonette sounds
+  in `Sound.js` with an Appearance toggle). Verified in Chrome at desktop/390px.
+
+### 2026-12-29 — Model retrains (local RTX 5090)
+
+- Reproduced the pinned corpus exactly (supervision sha256 assert passed;
+  dev 7,424 / train 119,144). ss01 sweeps: 30k→48k→80k features improved dev
+  teacher-merit 0.7855→0.8105 (sweep-2 briefly shipped). MiniLM local retrains:
+  5-epoch (0.8572, rejected) and 3-epoch+EMA (int8 0.8668, shipped at the time).
+  Rank refit with locally generated paraphrases lost on both gates
+  (pooled 0.628→0.602, reserve 0.914→0.880) — shipped rank unchanged.
+
+### 2026-12-29 — Slop detection, replacements, autocorrect
+
+- 32 new cliché templates: font extra set 55→83/100, false alarms unchanged.
+  Slop issues gained plain replacements (`SLOP_REPLACEMENTS`); sentence
+  capitalization + pronoun-I autocorrect added. Committed `4c606bb`, pushed.
+
+### 2026-12-30 — True-label (RAID) training round
+
+- External RAID holdout (5,280 texts, never trained on): shipped ss01 AUC 0.8192 /
+  recall@1% 0.1155, rank 0.8902 / 0.5541, MiniLM 0.9280 / 0.5127 — a real
+  generalization gap vs in-domain numbers.
+- ss01 retrained with 23,520 RAID true-label rows (×3 weight) mixed into teacher
+  training: dev origin AUC 0.9260→0.9420, RAID holdout AUC 0.9506, recall@1%
+  0.5557; teacher-merit dipped 0.8105→0.7962 (expected: disagrees with teacher
+  where teacher is wrong). **Shipped**; fidelity Font AUC 0.8485→0.8833.
+- MiniLM fine-tuned on RAID true labels + teacher replay: int8 dev 0.8572,
+  dev origin AUC 0.9818, RAID holdout AUC 0.9638 / recall@1% 0.7120.
+  **Shipped** in `dist/neural.js`; browser export gate passed (0.9965).
+- Rank refit on cliché-filtered paraphrases (25.4% of rewrites contained listed
+  clichés and were dropped): pooled 0.60863, reserve 0.89184 — still below
+  shipped 0.62803 / 0.91429. **Not shipped.**
+- Tone fixes: `wasnt`→`wasn't` (never “was not”), `could of`→`could’ve`, slang
+  exempt in grammar + speller, emotion-intensifier exemption for filler cuts,
+  long-sentence threshold 28→40 words (human-text noise 330→58 flags/300 texts).
+- Engine loading state: footer shows “Engine downloading — NN%” + progress bar
+  (byte-weighted across cliché model + spelling dictionary) until both load;
+  “Engine unavailable” on failure. Verified in browser with delayed downloads.
+- Detection round 3: last templates added; extra 92→93/100, final 96→98/100,
+  false alarms back to baseline after narrowing bare “out of the box” to its
+  adverbial/adjectival forms. Editor precision: literal-use phrases excluded
+  from editor matcher, “here's the thing” punctuation guard.
+- This `AGENTS.md` restructuring + `knowledge.md` initialization (deep swarm:
+  font, scorers/data, MiniLM, editor behaviour maps).

@@ -31,7 +31,11 @@ test('grammar rules are precise and preserve sentence case', () => {
     ['a apple', ['an apple'], false],
     ['an user', ['a user'], false],
   ]);
-  assert.deepEqual(fixes('could of gone'), [['could of', ['could have'], false]]);
+  assert.deepEqual(fixes('could of gone'), [['could of', ['could’ve'], false]]);
+  // Tone is preserved: contractions stay contractions, formal stays formal.
+  assert.deepEqual(grammarOnly('She wasnt there.'), [['wasnt', ['wasn’t'], false]]);
+  assert.deepEqual(grammarOnly('He do not know.'), [['He do not', ['He does not'], false]]);
+  assert.deepEqual(grammarOnly("I'm gonna wanna kinda go"), []);
   assert.deepEqual(fixes('There is many reasons.'), [['There is many', ['There are many'], false]]);
   assert.deepEqual(fixes('more then that'), [['more then', ['more than'], false]]);
   assert.deepEqual(fixes('I am here and it is correct.'), []);
@@ -72,7 +76,7 @@ test('confusion pairs, agreement, and clarity rewrites', () => {
   assert.equal(passive.length, 1);
   assert.equal(passive[0].title, 'Passive voice');
   assert.equal(passive[0].text, 'was written');
-  const long = findIssues('This sentence keeps going with example after example and clause followed by clause until it finally reaches a point far beyond what most readers can hold in mind at once today.', null);
+  const long = findIssues('This sentence keeps going with example after example and clause followed by clause until it finally reaches a point far beyond what most readers can hold in mind at once in the middle of a paragraph that refuses to end anywhere soon.', null);
   assert.ok(long.some((i) => i.title === 'Long sentence'));
 });
 

@@ -15,6 +15,7 @@ const PARTICIPLES = {
   began: 'begun',
 };
 const CONTRACTIONS = {
+  im: 'I’m',
   cant: 'can’t', wont: 'won’t', dont: 'don’t', isnt: 'isn’t', arent: 'aren’t',
   wasnt: 'wasn’t', werent: 'weren’t', hasnt: 'hasn’t', havent: 'haven’t',
   hadnt: 'hadn’t', doesnt: 'doesn’t', didnt: 'didn’t', couldnt: 'couldn’t',
@@ -117,7 +118,7 @@ function rules(text) {
   });
 
   grammar(issues, text, /\b(could|should|would|must|might|may)[ \t]+of\b/gi, 'Could of',
-    'Write “have,” not “of.”', (match) => `${match[1]} have`);
+    'Write “’ve,” not “of.”', (match) => `${match[1]}’ve`);
 
   each(text, /\bthere[ \t]+(is|was)[ \t]+(many|several|few|both|multiple|numerous|two|three|four|five|six|seven|eight|nine|ten|a few|a number of)\b/gi, (match) => {
     const verb = match[1].toLowerCase() === 'is' ? 'are' : 'were';
@@ -197,7 +198,7 @@ function rules(text) {
 
   grammar(issues, text, /\balot\b/gi, 'A lot', 'Write “a lot” as two words.', () => 'a lot');
 
-  each(text, /\b(cant|wont|dont|isnt|arent|wasnt|werent|hasnt|havent|hadnt|doesnt|didnt|couldnt|shouldnt|wouldnt|mustnt|neednt|aint)\b/gi, (match) => {
+  each(text, /\b(im|cant|wont|dont|isnt|arent|wasnt|werent|hasnt|havent|hadnt|doesnt|didnt|couldnt|shouldnt|wouldnt|mustnt|neednt|aint)\b/gi, (match) => {
     const replacement = keepCase(match[1], CONTRACTIONS[match[1].toLowerCase()]);
     add(issues, text, match.index, match.index + match[0].length, 'grammar', 'Apostrophe',
       'Add the apostrophe.', [replacement]);
@@ -352,9 +353,15 @@ function rules(text) {
   plain(issues, text, /\bdemonstrat(e|es|ed|ing)\b/gi, plainMessage, (m) => ({ e: 'show', es: 'shows', ed: 'showed', ing: 'showing' })[m[1]]);
   plain(issues, text, /\bvarious\b/gi, plainMessage, 'many');
 
-  // Filler adverbs: usually cuttable without loss.
+  // Filler adverbs: usually cuttable without loss — except when they carry
+  // real feeling (“I really love this”), where cutting flattens the tone.
+  const emotionWords = new Set(['love', 'hate', 'want', 'need', 'hope', 'wish', 'enjoy', 'appreciate', 'glad', 'happy', 'sad', 'miss', 'thank', 'like', 'prefer', 'worry', 'fear', 'care', 'mean', 'best', 'greatest', 'worst']);
   for (const weak of ['very', 'really', 'literally', 'basically']) {
-    plain(issues, text, new RegExp(`\\b${weak}\\b`, 'gi'), (before) => `Cut “${before}”. It rarely adds meaning.`, '');
+    plain(issues, text, new RegExp(`\\b${weak}\\b`, 'gi'), (before) => `Cut “${before}”. It rarely adds meaning.`, (m) => {
+      const ahead = text.slice(m.index + m[0].length).trimStart().split(/\s+/).slice(0, 2)
+        .map((w) => w.toLowerCase().replace(/[^a-z]/g, ''));
+      return ahead.some((w) => emotionWords.has(w)) ? null : '';
+    });
   }
   plain(issues, text, /\bi (think|believe|feel|guess) that\b/gi,
     (before) => `Cut “${before}”. Say it straight.`, '');
@@ -374,7 +381,7 @@ function rules(text) {
   for (const match of text.matchAll(/[^.!?\n]+[.!?]*/g)) {
     const sentence = match[0];
     const words = sentence.trim().split(/\s+/).filter(Boolean).length;
-    if (words > 28) {
+    if (words > 40) {
       const from = match.index + (sentence.length - sentence.trimStart().length);
       add(issues, text, from, from + sentence.trim().length, 'style', 'Long sentence',
         `Long sentence (${words} words). Consider splitting it.`, []);

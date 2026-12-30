@@ -5,7 +5,15 @@ import { setEnginePart, failEngine } from './engine.mjs';
 
 const wordsKey = 'slop.dictionary';
 const highlight = 'misspelling';
-const excluded = new Set(['proofline','latex','tex','katex','markdown','chatgpt']);
+const excluded = new Set([
+  'proofline','latex','tex','katex','markdown','chatgpt',
+  // Slang and apostrophe-less contractions: intentional voice, not errors.
+  // (The grammar checker adds the apostrophe where one is missing.)
+  'gonna','wanna','kinda','sorta','dunno','gotcha','lemme','gimme','gotta',
+  'yeah','yep','nope','nah',
+  'im','cant','wont','dont','isnt','arent','wasnt','werent','hasnt','havent',
+  'hadnt','doesnt','didnt','couldnt','shouldnt','wouldnt','mustnt','neednt','aint',
+]);
 const keyFor = (word) => word.toLowerCase().replaceAll('’',"'");
 
 // All offsets are ProseMirror positions. Join adjacent marks within one paragraph.
