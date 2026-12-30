@@ -80,9 +80,15 @@ export const EXTRA_PHRASES = [
   'nestled in the heart of',
 ];
 
+// Phrases whose literal use is at least as common as the rhetorical one.
+// The font keeps them (its contextual rules are stricter); the editor drops
+// them so plain literal prose is not flagged.
+const EDITOR_EXCLUDE = new Set(['buckle up', 'read that again', 'the best part', 'the takeaway']);
+
 // Aho-Corasick over tokens, so a few thousand phrases match in microseconds.
 export function buildMatcher(lines) {
-  const phrases = phrasesFrom([...lines, ...EXTRA_PHRASES]);
+  const phrases = phrasesFrom([...lines, ...EXTRA_PHRASES])
+    .filter((phrase) => !EDITOR_EXCLUDE.has(norm(phrase)));
   const root = { next: new Map(), out: null, depth: 0, fail: null };
   for (const phrase of phrases) {
     const tokens = tokenize(phrase);

@@ -76,6 +76,9 @@ test('clichés carry plain replacements or a cut suggestion', () => {
   const cut = findIssues('Let that sink in.', slop);
   assert.equal(cut[0].remove, true);
   assert.deepEqual(cut[0].replacements, []);
+  assert.equal(findIssues('Buckle up before I start the engine.', slop).some((i) => i.kind === 'slop'), false);
+  assert.equal(findIssues("Here's the thing I bought yesterday.", slop).some((i) => i.kind === 'slop'), false);
+  assert.ok(findIssues("Here's the thing: nobody tells you this.", slop).some((i) => i.kind === 'slop'));
   assert.ok(slop.has('This wouldn’t have been possible without you.'));
   assert.ok(slop.has('We take things to the next level.'));
   assert.ok(slop.has('The challenge lies in scaling this.'));

@@ -1,5 +1,5 @@
 {
-  "sha256": "a6a2391244eb691cfe848dec695fde684bdc335ac42a6f4096d85225f4d096d7",
+  "sha256": "effbeeb1f8969d6d50fd8bafe8c623b54a27fdeb77b3f6c739c02ebf8d00dec7",
   "misses": [],
   "extra": [
     {
@@ -96,9 +96,9 @@
       "text": "I’d love to explore how we can help your team grow.",
       "target": "explore how we can",
       "genre": "email",
-      "rendered": "I’d love to explore how we can help your team grow.",
-      "partial": false,
-      "hit": false,
+      "rendered": "[I’d love to explore how we can] help your team grow.",
+      "partial": true,
+      "hit": true,
       "false_alarm": false
     },
     {
@@ -582,18 +582,18 @@
       "text": "I wish I knew this before I hired my first employee.",
       "target": "I wish I knew this",
       "genre": "social",
-      "rendered": "I wish I knew this before I hired my first employee.",
-      "partial": false,
-      "hit": false,
+      "rendered": "[I wish I knew this] before I hired my first employee.",
+      "partial": true,
+      "hit": true,
       "false_alarm": false
     },
     {
       "text": "Steal my exact system for landing new clients.",
       "target": "Steal my",
       "genre": "social",
-      "rendered": "Steal my exact system for landing new clients.",
-      "partial": false,
-      "hit": false,
+      "rendered": "[Steal my exact system] for landing new clients.",
+      "partial": true,
+      "hit": true,
       "false_alarm": false
     },
     {
@@ -1077,9 +1077,9 @@
       "text": "The client is designed to handle errors gracefully.",
       "target": "handle errors gracefully",
       "genre": "technical",
-      "rendered": "The client is designed to handle errors gracefully.",
-      "partial": false,
-      "hit": false,
+      "rendered": "The client is designed to [handle errors gracefully].",
+      "partial": true,
+      "hit": true,
       "false_alarm": false
     },
     {
@@ -1437,9 +1437,9 @@
       "text": "Visitors can immerse themselves in the local culture.",
       "target": "immerse themselves in",
       "genre": "article",
-      "rendered": "Visitors can immerse themselves in the local culture.",
-      "partial": false,
-      "hit": false,
+      "rendered": "Visitors can [immerse themselves in] the local culture.",
+      "partial": true,
+      "hit": true,
       "false_alarm": false
     },
     {
@@ -1473,9 +1473,9 @@
       "text": "The novel weaves together stories of love and loss.",
       "target": "weaves together",
       "genre": "article",
-      "rendered": "The novel weaves together stories of love and loss.",
-      "partial": false,
-      "hit": false,
+      "rendered": "The novel [weaves together] stories of love and loss.",
+      "partial": true,
+      "hit": true,
       "false_alarm": false
     },
     {
@@ -1500,9 +1500,9 @@
       "text": "The findings highlight the need for better access to care.",
       "target": "highlight the need for",
       "genre": "article",
-      "rendered": "The findings highlight the need for better access to care.",
-      "partial": false,
-      "hit": false,
+      "rendered": "The findings [highlight the need for] better access to care.",
+      "partial": true,
+      "hit": true,
       "false_alarm": false
     },
     {
@@ -1518,9 +1518,9 @@
       "text": "The benefits of regular exercise go beyond physical health.",
       "target": "go beyond",
       "genre": "article",
-      "rendered": "The benefits of regular exercise go beyond physical health.",
-      "partial": false,
-      "hit": false,
+      "rendered": "The benefits of regular exercise [go beyond] physical health.",
+      "partial": true,
+      "hit": true,
       "false_alarm": false
     },
     {
@@ -1545,9 +1545,9 @@
       "text": "The debate raises a fundamental question about who owns our data.",
       "target": "a fundamental question",
       "genre": "article",
-      "rendered": "The debate raises a fundamental question about who owns our data.",
-      "partial": false,
-      "hit": false,
+      "rendered": "The debate [raises a fundamental question] about who owns our data.",
+      "partial": true,
+      "hit": true,
       "false_alarm": false
     },
     {
@@ -1804,5 +1804,5 @@
     }
   ],
   "meets_goal": true,
-  "ms_per_pass": 9.54
+  "ms_per_pass": 10.87
 }

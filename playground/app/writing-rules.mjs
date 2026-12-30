@@ -376,6 +376,9 @@ export function findIssues(text, slop) {
       const phrase = text.slice(match.from, match.to).trim();
       if (!phrase) continue;
       const key = phrase.replaceAll('’', "'").toLowerCase();
+      // "Here's the thing I bought…" is literal; the rhetorical use is
+      // followed by punctuation or a capitalised clause, not a lowercase one.
+      if (key === "here's the thing" && /^[A-Za-z]/.test(text.slice(match.to).trimStart())) continue;
       if (key in SLOP_REPLACEMENTS) {
         const value = SLOP_REPLACEMENTS[key];
         issues.push({
