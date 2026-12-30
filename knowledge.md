@@ -206,8 +206,17 @@ the components no-op until then.
 Generated replacements (`source/replacements.json`): a plain rewrite for every
 matcher phrase, generated offline with Qwen3-4B (WSL vLLM) and validated before
 shipping — replacement must not itself match the cliché matcher, must preserve
-numbers and contraction-tone, must not exceed 1.3× phrase length. 7,508/8,671
-phrases passed (86.6%); failures fall back to pattern transforms, then cut.
+numbers and contraction-tone, must not exceed 1.3× phrase length. 7,701/8,700
+phrases passed (88.5%) after a temp-0.7 round 2 on the still-uncovered phrases
+(+200; most round-2 drafts still failed the slop-inside check); failures fall
+back to pattern transforms, then cut. Editor matcher coverage on the RAID
+holdout (2026-12-30): 37.0% of machine texts contain ≥1 listed cliché vs 9.7%
+of human texts (was 31.3% vs 9.4% before the mined-template round).
+Mining caveat (measured): bare “{delve…} into” and “{must|they|we} navigate
+the” templates were rejected — the first breaks font-contract negatives
+(“We delve into the cave at noon”) and the second steals the span from
+“navigate the complexities of” in the font. Both stay out of `phrases.txt`;
+longer forms (“delve deeper into”, “navigate the complexities of”) remain.
 Lookup order in `findIssues`: hand dict `SLOP_REPLACEMENTS` → generated map →
 pattern rules (`patternReplacement`) → generic cut. Regenerate via
 `.cache/gen_replacements.py` (WSL) + node validation; `assets.mjs` copies the
@@ -215,8 +224,17 @@ file to `public/replacements.json`. Same generation+validation produced the
 plain-wording additions in `writing-rules.mjs` (each reviewed for
 substitutability; “with the intention of”→“to” was rejected — breaks gerunds).
 
-Engine loading (`engine.mjs`): byte-weighted progress across slop model (104,452 B,
-streamed fetch in `slop.mjs`) and spelling dictionary (554,848 B, streamed in the
+Rewrite engine (integrated 2026-12-30 from `proofline-rebrand` `da9b3e3` as
+`47f020c`): on-demand SmolLM2-360M rewrite panel (`Rewrite.js`, worker in
+`playground/rewrite/`, `transformers.js` runtime copied by `assets.mjs` to
+`public/rewrite/`) with rewrite/shorter/simpler modes, rule-based cleanup in
+`rewrite.mjs`, and sentence-length severity gating (SOFT/STRONG phrase sets in
+`slop.mjs`). It layers under the generated-replacement map, which still wins
+in `findIssues`. The 365 MB model downloads only when the panel is used.
+
+Engine loading (`engine.mjs`): byte-weighted progress across slop model
+(105,520 B phrases + 442,703 B replacements = 548,223 B, streamed fetch in
+`slop.mjs`) and spelling dictionary (554,848 B, streamed in the
 worker with progress messages). Footer shows spinner + “Engine downloading — NN%”
 + bar while loading, “Engine unavailable — reload to retry” on failure, nothing
 when ready (hidden in TeX mode). Font underlines work immediately regardless.

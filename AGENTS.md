@@ -146,3 +146,25 @@ works, what was decided and why, and what to do next, from these files alone.
   augment): paraphrase-attack AUC 0.81→0.971 but pooled/reserve regressed
   (0.575/0.904 and 0.516/0.880 vs shipped 0.628/0.914). Both rejected; shipped
   rank unchanged. Trade-off recorded in `knowledge.md` §7.
+
+### 2026-12-30 — Rewrite engine integration + coverage round
+
+- Integrated the unmerged `proofline-rebrand` rewrite commit (`da9b3e3`) onto
+  `main` as `47f020c`: SmolLM2-360M on-demand rewrite panel (rewrite/shorter/
+  simpler), rule-based cleanup, SOFT/STRONG sentence-length severity gating,
+  and extra grammar rules. Conflicts resolved in favour of both systems: the
+  generated-replacement map and tone rules still win; “your working hours”
+  style possessives are no longer flagged (your/they're rules narrowed to
+  unambiguous verb forms + to/on patterns). Tests 20/20, production build passes.
+- Removed the local `upstream` remote signposts from this clone (Context.dev
+  branches cluttered GitHub Desktop); `proofline-rebrand` itself was kept and
+  integrated, not deleted.
+- Phrase-coverage round: mined RAID train for machine-typical phrases the
+  matcher missed, added the validated templates to `source/phrases.txt`
+  (chatbot openers, journey/navigate/review clichés), and ran a temp-0.7
+  replacement round 2. Coverage now 7,701/8,700 phrases (88.5%). Editor
+  matcher on the RAID holdout: machine texts with ≥1 cliché 31.3%→37.0%,
+  human 9.4%→9.7%. Bare “delve into” and “must navigate the” templates were
+  rejected by the font contract/eval sets and left out. Font rebuilt; all six
+  eval sets identical to baseline (blind 59/60 FA 2, final 98/100, extra
+  93/100 FA 2). Engine byte weight updated to 548,223 B.
