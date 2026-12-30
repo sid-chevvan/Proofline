@@ -255,6 +255,25 @@ test('word completion learns repeated terms and rejects clichés', () => {
   assert.equal(result.text, 'sentation');
 });
 
+test('completion draws on preceding sentences', () => {
+  const precedingText = 'The eigenvalues sit on the diagonal. The flux capacitor hums loudly.';
+  const precedingModel = buildModel([precedingText]);
+  const mid = complete({
+    before: 'The eigenvalues sit on the ', after: '', docText: precedingText,
+    docCaret: precedingText.length, preceding: precedingText, models: [precedingModel], slop,
+  });
+  assert.ok(mid.text.startsWith('diagonal'));
+  // Short current sentence: context borrows the preceding tail, so the doc
+  // continuation can match across the sentence boundary.
+  const repeatText = 'The eigenvalues sit on the diagonal. The eigenvalues sit on the ';
+  const start = complete({
+    before: 'The ', after: '', docText: repeatText,
+    docCaret: repeatText.length, preceding: repeatText,
+    models: [buildModel([repeatText])], slop,
+  });
+  assert.ok(start.text.startsWith('eigenvalues'));
+});
+
 test('textFromJson keeps paragraphs readable', () => {
   const text = textFromJson({
     type: 'doc',

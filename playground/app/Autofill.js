@@ -91,9 +91,11 @@ export default function Autofill({ editor, docs, doc, examples }) {
       if (!coords || coords.top < 0 || coords.bottom > innerHeight) return hide();
       const docText = editor.state.doc.textBetween(0, editor.state.doc.content.size, '\n\n', '\n\n');
       const docCaret = editor.state.doc.textBetween(0, from, '\n\n', '\n\n').length;
-      const recent = buildModel([docText.slice(-9000)]);
+      // Learn from preceding sentences only — never from text after the caret.
+      const preceding = docText.slice(0, docCaret);
+      const recent = buildModel([preceding.slice(-9000)]);
       const suggestion = complete({
-        before, after, docText, docCaret,
+        before, after, docText, docCaret, preceding,
         models: [recent, base.current], slop: slop.current,
       });
       if (!suggestion) return hide();

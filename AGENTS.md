@@ -256,3 +256,10 @@ works, what was decided and why, and what to do next, from these files alone.
 - If neither the model nor the rules change the sentence, the rewrite panel
   now shows an error (“returned the sentence unchanged”) with resampling
   Try again — no unchanged copy is ever presented as a rewrite.
+
+### 2026-12-30 — Autocomplete learns from preceding sentences only
+
+- Ghost completion now builds its per-document model from text before the
+  caret only (no after-caret leakage), and borrows the preceding sentences'
+  tail as context when the current sentence is still short. Verified in
+  Chrome: “…sit on the ” ghosts “diagonal” from the earlier sentence.

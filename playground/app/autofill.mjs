@@ -514,7 +514,7 @@ export function continuationFromModel(models, tail, context, slop) {
   return best;
 }
 
-export function complete({ before, after, docText, docCaret, models, slop }) {
+export function complete({ before, after, docText, docCaret, preceding, models, slop }) {
   if (after && after.trim()) return null;
   if (!before || !before.trim()) return null;
   if (/[\uFFFC]$/.test(before)) return null;
@@ -534,10 +534,15 @@ export function complete({ before, after, docText, docCaret, models, slop }) {
     return suffix ? { text: suffix, kind: 'word' } : null;
   }
 
-  const context = tail.join(' ');
-  const pick = tail.length ? (continuationFromDoc(docText, docCaret, tail, context, slop)
-    || continuationFromBank(tail, context, slop)
-    || continuationFromModel(modelsList, tail, context, slop)) : null;
+  // Preceding-sentences context: when the current sentence is still short,
+  // borrow the tail of the text before the caret so doc/model continuations
+  // can match across the sentence boundary.
+  const contextTail = tail.length >= 3 || !preceding ? tail
+    : [...lastWords(preceding, 6), ...tail].slice(-6);
+  const context = contextTail.join(' ');
+  const pick = contextTail.length ? (continuationFromDoc(docText, docCaret, contextTail, context, slop)
+    || continuationFromBank(contextTail, context, slop)
+    || continuationFromModel(modelsList, contextTail, context, slop)) : null;
   if (pick) {
     let text = pick.text.trim();
     if (spaced) {
