@@ -4,22 +4,38 @@ import {
   Monitor, Check, ChevronRight, Ellipsis, FileCode2, FileText, FileUp, Folder, FolderPlus,
   Palette, PanelLeft, Plus, ChevronDown, FolderOpen, Search, SquarePen, Trash2, X, Pin, PinOff, History, BookOpen,
 } from './Icons';
+import { soundEnabled, setSoundEnabled } from './Sound';
 
 const colors = { Blue: '#4775da', Plum: '#9966bd', Rose: '#cd5177', Amber: '#c48316', Green: '#36865e', Teal: '#24868c' };
 const themes = ['System', 'Paper', 'Sage', 'Mist', 'Night'];
 export const label = (d) => d.title.trim() || d.content.content?.[0]?.content?.[0]?.text?.trim().slice(0, 50) || 'Untitled';
 
+function SoundSwitch() {
+  const [on, setOn] = useState(soundEnabled());
+  return (
+    <button type="button" role="switch" aria-checked={on} aria-label="Interface sounds"
+      onClick={() => { const next = !on; setOn(next); setSoundEnabled(next); }}>
+      <span>Interface sounds</span><span>{on ? 'On' : 'Off'}</span>
+    </button>
+  );
+}
+
 function Icon({ name, children, ...props }) {
-  return <button type="button" className="icon" aria-label={name} title={name} {...props}>{children}</button>;
+  return <button type="button" className="icon" aria-label={name} data-tip={name} {...props}>{children}</button>;
 }
 
 function Dialog({ title, close, children }) {
   const ref = useRef(null);
   useEffect(() => {
     const el = ref.current;
+    const trigger = document.activeElement;
     el.showModal();
     el.querySelector('input')?.select();
-    return () => el.close();
+    return () => {
+      if (el.open) el.close();
+      // Unmounting an open dialog can drop focus to <body>; hand it back.
+      if (trigger?.isConnected && document.activeElement === document.body) trigger.focus({ preventScroll: true });
+    };
   }, []);
   return (
     <dialog className="organize" aria-label={title} ref={ref} onCancel={close}
@@ -84,7 +100,7 @@ export default function Sidebar({ files: disk, openDisk, docs, visible, toggle, 
         const data = JSON.parse(localStorage.getItem('slop.library'));
         if (Array.isArray(data?.groups) && data.files) setLibrary(data);
       } catch {
-        setError('Couldn’t load groups.');
+        setError('Couldn’t load groups. Reload Proofline and try again.');
       }
     }
     load();
@@ -143,7 +159,7 @@ export default function Sidebar({ files: disk, openDisk, docs, visible, toggle, 
     return (
       <div className="tree-node" key={d.id}>
         <div className="file-row page-row" onContextMenu={(e) => { e.preventDefault(); setMenu({ x: e.clientX, y: e.clientY, doc: d }); }} data-id={d.id} data-current={current.id === d.id} data-picked={picked.includes(d.id)}>
-          <button type="button" className="fold" title={expanded ? 'Collapse' : 'Expand'}
+          <button type="button" className="fold" data-tip={expanded ? 'Collapse' : 'Expand'}
             aria-label={'Subpages of ' + label(d)} aria-expanded={expanded} onClick={() => fold(d.id, expanded)}>
             {d.tex ? <FileCode2 /> : <FileText />}<ChevronRight className="chevron" />
           </button>
@@ -151,7 +167,7 @@ export default function Sidebar({ files: disk, openDisk, docs, visible, toggle, 
             if (e.shiftKey && anchor.current) range(d.id);
             else if (e.ctrlKey || e.metaKey || picked.length) togglePick(d.id); else { anchor.current = d.id; select(d); }
           }}
-            aria-current={current.id === d.id ? 'page' : undefined} title={label(d)}>
+            aria-current={current.id === d.id ? 'page' : undefined} data-tip={label(d)}>
             <span>{label(d)}</span>
           </button>
           <Icon name={'Delete ' + label(d)} onClick={() => trash([d.id])}><Trash2 /></Icon>
@@ -196,8 +212,8 @@ export default function Sidebar({ files: disk, openDisk, docs, visible, toggle, 
               </div>
             )}
           </div>
-          {disk.available && <button onClick={openDisk} title="Open and save in place (Ctrl+O)"><FolderOpen />Open file</button>}
-          <button onClick={() => { setQuery(''); importFile(); }} title="Import .txt, .md or .tex"><FileUp />Import file</button>
+          {disk.available && <button onClick={openDisk} data-tip="Open and save in place (Ctrl+O)"><FolderOpen />Open file</button>}
+          <button onClick={() => { setQuery(''); importFile(); }} data-tip="Import .txt, .md or .tex"><FileUp />Import file</button>
           <label className="search"><Search /><input type="search" aria-label="Search drafts"
             placeholder="Search drafts" value={query} onChange={(e) => setQuery(e.target.value)} /></label>
         </nav>
@@ -249,7 +265,7 @@ export default function Sidebar({ files: disk, openDisk, docs, visible, toggle, 
         </div>
         {error && !modal && <p role="alert">{error}</p>}
         {disk.available && <button className="folder" onClick={disk.show} aria-label="Home folder"
-          title={disk.home || 'Choose home folder'}><Folder /><span>{disk.home?.split(/[\\/]/).pop() || 'Set home folder'}</span></button>}
+          data-tip={disk.home || 'Choose home folder'}><Folder /><span>{disk.home?.split(/[\\/]/).pop() || 'Set home folder'}</span></button>}
         <button className="appearance"  onClick={() => setModal({ type: 'theme' })}>
           <Palette />Appearance<span>{theme}</span>
         </button>
@@ -313,6 +329,7 @@ export default function Sidebar({ files: disk, openDisk, docs, visible, toggle, 
               {name==='System' ? <Monitor/> : <i className="sample" data-theme={name} />}<span>{name}</span>{theme === name && <Check />}
             </button>
           ))}
+          <SoundSwitch />
         </Dialog>
       )}
       {modal?.type === 'about' && (

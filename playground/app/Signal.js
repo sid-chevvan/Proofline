@@ -45,7 +45,7 @@ export default function Signal({ text, words }) {
   return (
     <>
       <span ref={meter} className="meter" aria-hidden="true" />
-      <output title="Style cues can’t establish authorship.">
+      <output data-tip="Style cues can’t establish authorship.">
         {signal}
         {signal && words > 160 ? ' · first 160 words' : ''}
       </output>

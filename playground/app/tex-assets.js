@@ -131,7 +131,7 @@ export function useTeXAssets(docId, enabled) {
       setLoaded(true);
     }).catch(() => {
       if (cancelled) return;
-      setError('Couldn’t load this draft’s files.');
+      setError('Couldn’t load this draft’s files. Reload Proofline and try again.');
       setLoaded(true);
     });
     return () => { cancelled = true; };
@@ -143,7 +143,7 @@ export function useTeXAssets(docId, enabled) {
     try {
       await writeAssets(docId, next);
     } catch {
-      if (alive.current) { setError('Couldn’t store files.'); reportProblem({ title: 'Your files couldn’t be saved', message: 'This browser refused to store the added files (its storage may be full or blocked). They will disappear when you close the app.', hint: 'Use Export ▸ LaTeX project (.zip) to keep a copy.' }); }
+      if (alive.current) { setError('Couldn’t store files. Free up browser storage and try again.'); reportProblem({ title: 'Your files couldn’t be saved', message: 'This browser refused to store the added files (its storage may be full or blocked). They will disappear when you close the app.', hint: 'Use Export ▸ LaTeX project (.zip) to keep a copy.' }); }
     }
   }
 

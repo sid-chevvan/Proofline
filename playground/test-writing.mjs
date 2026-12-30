@@ -35,10 +35,11 @@ test('grammar rules are precise and preserve sentence case', () => {
   assert.deepEqual(fixes('There is many reasons.'), [['There is many', ['There are many'], false]]);
   assert.deepEqual(fixes('more then that'), [['more then', ['more than'], false]]);
   assert.deepEqual(fixes('I am here and it is correct.'), []);
-  assert.deepEqual(fixes('a university and an hour'), []);
+  assert.deepEqual(fixes('A university and an hour'), []);
   assert.deepEqual(grammarOnly('There are a few reasons.'), []);
   assert.deepEqual(grammarOnly('If he were here, we would start.'), []);
   assert.deepEqual(grammarOnly('A NASA dataset is ready.'), []);
+  assert.deepEqual(grammarOnly('A university and an hour'), []);
   assert.deepEqual(grammarOnly('An historic result.'), []);
   assert.deepEqual(grammarOnly('He were happy.'), [['He were', ['He was'], false]]);
 });
@@ -52,6 +53,32 @@ test('plain-language rules and the cliché list meet in one pass', () => {
   assert.equal(slopOnly.length, 1);
   assert.equal(slopOnly[0].kind, 'slop');
   assert.equal(slopOnly[0].text, 'Let that sink in');
+});
+
+test('autocorrect rules: sentence capitalization and pronoun I', () => {
+  assert.deepEqual(grammarOnly('the cat sat. then it slept.'), [
+    ['t', ['T'], false],
+    ['t', ['T'], false],
+  ]);
+  assert.deepEqual(grammarOnly('i think i\'m ready'), [
+    ['i', ['I'], false],
+    ["i'm", ["I'm"], false],
+  ]);
+  assert.deepEqual(grammarOnly('Use e.g. this one.'), []);
+  assert.deepEqual(grammarOnly('Dr. smith agreed.'), []);
+});
+
+test('clichés carry plain replacements or a cut suggestion', () => {
+  const found = findIssues('It was a hidden gem. As a rule of thumb, keep it simple.', slop);
+  const byText = Object.fromEntries(found.map((i) => [i.text, i]));
+  assert.deepEqual(byText['a hidden gem']?.replacements, ['a lesser-known place']);
+  assert.deepEqual(byText['As a rule of thumb']?.replacements, ['Usually']);
+  const cut = findIssues('Let that sink in.', slop);
+  assert.equal(cut[0].remove, true);
+  assert.deepEqual(cut[0].replacements, []);
+  assert.ok(slop.has('This wouldn’t have been possible without you.'));
+  assert.ok(slop.has('We take things to the next level.'));
+  assert.ok(slop.has('The challenge lies in scaling this.'));
 });
 
 const corpus = [

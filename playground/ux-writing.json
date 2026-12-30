@@ -1,0 +1,7 @@
+{
+  "terms": {
+    "delete": ["remove permanently"]
+  },
+  "names": ["Proofline", "IEXDevs", "Spare Key", "Context.dev", "LaTeX", "TeX", "PDF", "BibTeX"],
+  "ignore": ["**/film/**"]
+}

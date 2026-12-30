@@ -28,7 +28,7 @@ export default function Tooltip() {
     function place(el) {
       if (!el.isConnected) return;
       const r = el.getBoundingClientRect();
-      const w = parseFloat(bubble.style.getPropertyValue('--w')) + 20 || 80;
+      const w = bubble.offsetWidth || 80;
       const x = Math.min(Math.max(r.left + r.width / 2 - w / 2, 8), innerWidth - w - 8);
       const below = r.top < 44;
       bubble.style.transform = `translate(${Math.round(x)}px, ${Math.round(below ? r.bottom + 8 : r.top - 34)}px)`;
@@ -40,6 +40,7 @@ export default function Tooltip() {
       if (!tip && el.matches('button, [role=button]') && el.getAttribute('aria-label') && !el.textContent.trim()) tip = el.getAttribute('aria-label');
       return tip && tip.trim() ? tip.trim() : '';
     }
+    let closedAt = 0, cold = false;
     function show(el) {
       const tip = labelOf(el);
       if (!tip) { hide(); return; }
@@ -51,12 +52,14 @@ export default function Tooltip() {
         place(el);
         if (!visible) { bubble.classList.add('on'); visible = true; }
       };
-      if (visible) go(); else timer = setTimeout(go, 380);
+      // First tooltip waits 500 ms (hover-intent); neighbours within 300 ms of
+      // one another show at once and slide over.
+      if (visible || performance.now() - closedAt < 300) go(); else timer = setTimeout(go, 500);
     }
     function hide() {
       clearTimeout(timer);
       target = null;
-      timer = setTimeout(() => { bubble.classList.remove('on'); visible = false; shown = ''; }, 90);
+      timer = setTimeout(() => { bubble.classList.remove('on'); visible = false; shown = ''; closedAt = cold ? 0 : performance.now(); cold = false; }, 90);
     }
     // Resolve the tooltip-owning element for a node, or null when the node has no tooltip.
     function tipOwner(node) {
@@ -66,6 +69,7 @@ export default function Tooltip() {
       return labelOf(el) ? el : null;
     }
     const over = (e) => {
+      if (e.pointerType === 'touch') return;
       const el = tipOwner(e.target);
       if (!el) { hide(); return; }
       if (el === target) return;
@@ -74,7 +78,7 @@ export default function Tooltip() {
     // Moving between tooltip controls swaps the bubble; leaving them closes it.
     const out = (e) => { if (!tipOwner(e.relatedTarget)) hide(); };
     const focus = (e) => { if (e.target.matches?.(':focus-visible')) show(e.target); };
-    const away = () => hide();
+    const away = (e) => { if (e.type === 'keydown' || e.type === 'scroll') cold = true; hide(); };
     // The hovered control can be replaced while open (for example after creating a draft).
     // pointerout never fires for a removed node, so watch the tree and drop the bubble.
     const observer = new MutationObserver(() => {

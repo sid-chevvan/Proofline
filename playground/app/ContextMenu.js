@@ -136,8 +136,8 @@ export default function ContextMenu() {
   return (
     <div ref={box} className="context-menu" role="menu" style={{ left: menu.x, top: menu.y }}
       onMouseDown={(e) => e.preventDefault()}>
-      {menu.items.map((item, i) => item === '-' ? <hr key={i} /> : (
-        <button key={i} type="button" role="menuitem" disabled={item.disabled} data-strong={item.strong || undefined}
+      {menu.items.map((item, i, arr) => item === '-' ? <hr key={'sep-before-' + (arr[i + 1]?.label || 'end')} /> : (
+        <button key={item.label} type="button" role="menuitem" disabled={item.disabled} data-strong={item.strong || undefined}
           onClick={() => { setMenu(null); item.run?.(); }}>
           <span>{item.label}</span>{item.hint && <kbd>{item.hint}</kbd>}
         </button>

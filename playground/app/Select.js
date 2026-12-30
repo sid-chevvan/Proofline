@@ -27,7 +27,7 @@ export default function Select({ label, value, options, onChange, placeholder, d
     if (!open) return;
     const r = trigger.current.getBoundingClientRect();
     const below = innerHeight - r.bottom, height = Math.min(options.length * 38 + 12, 320);
-    setBox({ left: Math.min(r.left, innerWidth - 220), minWidth: Math.max(r.width, 160),
+    setBox({ left: Math.max(8, Math.min(r.left, innerWidth - 220)), minWidth: Math.min(Math.max(r.width, 160), innerWidth - 16),
       ...(below < height + 12 && r.top > below ? { bottom: innerHeight - r.top + 6, origin: 'bottom left' } : { top: r.bottom + 6, origin: 'top left' }) });
   }, [open, options.length]);
   useEffect(() => {

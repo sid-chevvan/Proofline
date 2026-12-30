@@ -169,7 +169,7 @@
   .writer .writing-menu { animation: none; }
   .ink-correction { animation: none; }
 }
-@media (max-width: 520px) {
+@media(width < 32.5em) {
   .writer .writing-menu { width: min(300px, 94vw); }
 }
 @media print {

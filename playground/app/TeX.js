@@ -776,7 +776,7 @@ export function TeXViewer({ text, assets = [], assetsLoaded = true, title = '' }
           setError('');
         } catch {
           clearPdf();
-          setError('Couldn’t display the compiled PDF.');
+          setError('Couldn’t display the compiled PDF. Download the LaTeX project and compile it elsewhere.');
         }
       }).catch((err) => {
         if (cancelled || err?.cancelled) return;
@@ -821,11 +821,11 @@ export function TeXViewer({ text, assets = [], assetsLoaded = true, title = '' }
         <span className="tex-viewer-title">{showPage ? 'Page preview' : documentMode ? 'PDF preview' : 'Live preview'}</span>
         <div className="spacer" />
         <div className="tex-zoom" role="group" aria-label="Preview zoom">
-          <button type="button" aria-label="Zoom out preview" title="Zoom out (Ctrl -)"
+          <button type="button" aria-label="Zoom out preview" data-tip="Zoom out (Ctrl -)"
             disabled={zoom <= MIN_ZOOM} onClick={() => zoomBy(-0.1)}><Minus /></button>
           <button type="button" className="tex-zoom-value" aria-label="Reset preview zoom"
-            title="Reset zoom (Ctrl 0)" onClick={() => applyZoom(1)}>{Math.round(zoom * 100)}%</button>
-          <button type="button" aria-label="Zoom in preview" title="Zoom in (Ctrl +)"
+            data-tip="Reset zoom (Ctrl 0)" onClick={() => applyZoom(1)}>{Math.round(zoom * 100)}%</button>
+          <button type="button" aria-label="Zoom in preview" data-tip="Zoom in (Ctrl +)"
             disabled={zoom >= MAX_ZOOM} onClick={() => zoomBy(0.1)}><Plus /></button>
         </div>
         {showPage ? null : documentMode ? (
@@ -839,14 +839,14 @@ export function TeXViewer({ text, assets = [], assetsLoaded = true, title = '' }
           <span className="tex-viewer-status" role="status"><LoaderCircle className="spin" />Compiling</span>
         )}
         {documentMode && pdfUrl && !compiling && !error && (
-          <a className="tex-download" href={pdfUrl} download={pdfName} title="Download PDF" aria-label="Download PDF">
+          <a className="tex-download" href={pdfUrl} download={pdfName} data-tip="Download PDF" aria-label="Download PDF">
             <FileDown />PDF
           </a>
         )}
       </div>
       {showPage ? (
         <div key="page-body" className="tex-viewer-body tex-pagebody">
-          <article className="tex-page" style={{ '--tex-zoom': zoom }} dangerouslySetInnerHTML={{ __html: pageHtml }} title="Double-click text to find it in the source"
+          <article className="tex-page" style={{ '--tex-zoom': zoom }} dangerouslySetInnerHTML={{ __html: pageHtml }} data-tip="Double-click text to find it in the source"
             onDoubleClick={(e) => {
               if (e.target.closest('a')) return;
               const sel = getSelection();
@@ -864,7 +864,7 @@ export function TeXViewer({ text, assets = [], assetsLoaded = true, title = '' }
           {pdfUrl && (
             <div className="tex-pdf-scroll">
               <div className="tex-pdf-stage" style={{ '--tex-zoom': zoom }}>
-                <iframe className="tex-pdf" src={pdfUrl + '#view=FitH&navpanes=0&scrollbar=0'} title="TeX PDF preview" />
+                <iframe className="tex-pdf" src={pdfUrl + '#view=FitH&navpanes=0&scrollbar=0'} data-tip="TeX PDF preview" />
               </div>
             </div>
           )}
@@ -952,20 +952,20 @@ export function TeXFiles({ editor, assets, loaded, error, addFiles, removeAsset 
             return (
               <li key={asset.name}>
                 <AssetPreview asset={asset} />
-                <span className="tex-files-name" title={asset.name + ' · ' + formatAssetSize(asset.size)}>{asset.name}</span>
+                <span className="tex-files-name" data-tip={asset.name + ' · ' + formatAssetSize(asset.size)}>{asset.name}</span>
                 <span className="tex-files-size">{formatAssetSize(asset.size)}</span>
                 <button
                   type="button"
                   className="tex-files-insert"
                   aria-label={`Insert ${asset.name}`}
-                  title={`${snippet.label}: ${asset.name}`}
+                  data-tip={`${snippet.label}: ${asset.name}`}
                   onClick={() => insertTeXAsset(editor, asset)}
                 >Insert</button>
                 <button
                   type="button"
                   className="tex-files-remove"
                   aria-label={`Remove ${asset.name}`}
-                  title="Remove file"
+                  data-tip="Remove file"
                   onClick={() => removeAsset(asset.name)}
                 ><X /></button>
               </li>
@@ -1000,7 +1000,7 @@ export function TeXFilesMenu(props) {
   return (
     <>
       <button ref={button} type="button" className="tex-files-trigger" aria-label="Project files" aria-expanded={open}
-        title="Project files: images, .bib, .sty" onClick={toggle}>
+        data-tip="Project files: images, .bib, .sty" onClick={toggle}>
         <FileUp /><span className="tb-label">Files</span>{count > 0 && <span className="tex-files-count">{count}</span>}
       </button>
       {open && <div className="tex-files-pop" style={{ top: at.top, left: at.left }}><TeXFiles {...props} loaded={props.loaded} /></div>}
@@ -1012,7 +1012,7 @@ export function MathButton({ preview, setPreview }) {
   return (
     <button
       aria-label="Preview math"
-      title="Preview math"
+      data-tip="Preview math"
       aria-pressed={preview}
       onClick={() => setPreview(!preview)}
     >
@@ -1035,7 +1035,7 @@ export function MathPreview({ text, close }) {
   }, [text]);
   return (
     <section className="math-preview" aria-label="Math preview">
-      <button aria-label="Close preview" title="Close preview" onClick={close}><X /></button>
+      <button aria-label="Close preview" data-tip="Close preview" onClick={close}><X /></button>
       <div ref={target} />
     </section>
   );
@@ -1082,7 +1082,7 @@ export function Compile({ text, download }) {
       </button>
       {error && (
         <div role="alert" className="tex-error">
-          <button onClick={() => setError('')} aria-label="Close error" title="Close error"><X /></button>
+          <button onClick={() => setError('')} aria-label="Close error" data-tip="Close error"><X /></button>
           {error}
         </div>
       )}

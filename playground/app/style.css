@@ -363,7 +363,7 @@ select {
 .writer [role='status'] {
   margin-right: auto;
 }
-@media (max-width: 680px) {
+@media(width < 42.5em) {
   .writer {
     padding: 10px 0;
     width: 94%;
@@ -420,7 +420,7 @@ select {
     font-size: 16px;
   }
 }
-@media (max-width: 365px) {
+@media(width < 22.8125em) {
   .menu > button svg {
     display: none;
   }

@@ -200,7 +200,7 @@ function EquationEditor({ editor, initial, close }) {
           {error && <p className="formula-error" role="alert">Check the expression, or use a TeX draft for unsupported commands.</p>}
           <div className="formula-symbols" role="group" aria-label="Math symbols">
             {quickMath.map(([show, code]) => (
-              <button key={code} type="button" title={code} aria-label={'Insert ' + code}
+              <button key={code} type="button" data-tip={code} aria-label={'Insert ' + code}
                 onClick={() => insert(code)} dangerouslySetInnerHTML={{ __html: mathGlyph(show) }} />
             ))}
           </div>
@@ -236,7 +236,7 @@ export function EquationTools({ editor }) {
   }, [editor]);
   return (
     <>
-      <button aria-label="Insert equation" title="Insert equation (or type /equation)" onClick={() => {
+      <button aria-label="Insert equation" data-tip="Insert equation (or type /equation)" onClick={() => {
         const { from, to } = editor.state.selection;
         begin({ from, to, latex: editor.state.doc.textBetween(from, to), display: false });
       }}><Sigma /></button>

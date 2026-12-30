@@ -1,11 +1,31 @@
 import nspell from 'nspell';
 
+const TOTAL = 554848;
+let gotBytes = 0;
 async function read(ext) {
   const result = await fetch('/english.' + ext);
-  if (!result.ok) throw new Error('Dictionary unavailable');
-  return result.text();
+  if (!result.ok || !result.body) throw new Error('Dictionary unavailable');
+  const total = Number(result.headers.get('content-length')) || TOTAL;
+  const reader = result.body.getReader();
+  const chunks = [];
+  let got = 0;
+  for (;;) {
+    const {done, value} = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    got += value.length;
+    gotBytes += value.length;
+    self.postMessage({engineProgress: Math.min(1, gotBytes / TOTAL)});
+  }
+  const bytes = new Uint8Array(got);
+  let at = 0;
+  for (const chunk of chunks) { bytes.set(chunk, at); at += chunk.length; }
+  return new TextDecoder().decode(bytes);
 }
-const dictionary = Promise.all([read('aff'), read('dic')]).then(([aff,dic]) => nspell(aff,dic));
+const dictionary = Promise.all([read('aff'), read('dic')]).then(([aff,dic]) => {
+  self.postMessage({engineProgress: 1});
+  return nspell(aff,dic);
+});
 const common = {
   teh:'the', ths:'this', taht:'that', dont:"don't", isnt:"isn't", wontt:"won't", alot:'a lot',
   adn:'and', becuase:'because', abotu:'about', wich:'which', tehre:'there', recieve:'receive',

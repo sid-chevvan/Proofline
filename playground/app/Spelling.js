@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { SpellCheck } from './Icons';
 import { paintInk } from './ink';
+import { setEnginePart, failEngine } from './engine.mjs';
 
 const wordsKey = 'slop.dictionary';
 const highlight = 'misspelling';
@@ -144,12 +145,14 @@ export default function Spelling({ editor, enabled, edit, notice }) {
       timer = setTimeout(scan,330);
     }
     function fail() {
+      failEngine('spelling');
       hide();
       setCount(0);
       notice('Dictionary unavailable');
     }
     worker.onerror = fail;
     worker.onmessage = ({data}) => {
+      if (data.engineProgress != null) { setEnginePart('spelling', data.engineProgress); return; }
       if (data.error) return fail();
       if (data.errors && data.id === revision) {
         const errors = new Set(data.errors);
@@ -328,7 +331,7 @@ export default function Spelling({ editor, enabled, edit, notice }) {
 
   return <>
     <button type="button" className="spell-status" aria-label={enabled?'Review spelling':'Enable spelling'}
-      title={enabled ? 'Review spelling (F7) · /spell to turn off' : 'Enable English spelling'}
+      data-tip={enabled ? 'Review spelling (F7) · /spell to turn off' : 'Enable English spelling'}
       onClick={() => enabled ? next.current?.() : edit({spell:true})}>
       <SpellCheck/>{enabled ? count : 'Off'}
     </button>

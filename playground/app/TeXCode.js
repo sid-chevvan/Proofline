@@ -427,7 +427,7 @@ const themeSpec = EditorView.theme({
   '.cm-scroller': { fontFamily: 'Consolas, ui-monospace, monospace', lineHeight: '1.65', overflow: 'auto', scrollbarWidth: 'thin' },
   '.cm-content': { caretColor: 'var(--ink)', padding: '8px 0 40vh' },
   '.cm-line': { padding: '0 14px 0 6px' },
-  '&.cm-focused': { outline: 'none' },
+  '&.cm-focused': { outline: '2px solid transparent' },
   '.cm-gutters': { background: 'transparent', color: 'var(--muted)', border: 'none', paddingLeft: '4px' },
   '.cm-activeLine': { background: 'color-mix(in srgb, var(--hover) 55%, transparent)' },
   '.cm-activeLineGutter': { background: 'transparent', color: 'var(--ink)' },
@@ -668,7 +668,7 @@ export function TeXEditor({ editor, assets = [], name = '', extra = null, addFil
     <div className="tex-editor" data-name={name}>
       <div className="tex-bar" role="toolbar" aria-label="LaTeX tools">
         {wrapPairs.slice(0, 6).map(([label, glyph, open, close]) => (
-          <button key={label} type="button" title={label} aria-label={label}
+          <button key={label} type="button" data-tip={label} aria-label={label}
             onClick={() => wrapSelection(view.current, open, close)}>
             <span className={'tex-glyph g-' + label.split(' ')[0].toLowerCase()}>{glyph}</span>
           </button>
@@ -679,10 +679,10 @@ export function TeXEditor({ editor, assets = [], name = '', extra = null, addFil
         <button type="button" onClick={() => toggle('outline')} aria-expanded={panel === 'outline'}>Outline</button>
         <button type="button" onClick={() => toggle('templates')} aria-expanded={panel === 'templates'}>Templates</button>
         <button type="button" onClick={() => toggle('refs')} aria-expanded={panel === 'refs'}>References</button>
-        <button type="button" aria-pressed={wrap} onClick={() => setWrap(!wrap)} title="Wrap long lines">Wrap</button>
+        <button type="button" aria-pressed={wrap} onClick={() => setWrap(!wrap)} data-tip="Wrap long lines">Wrap</button>
         {extra && <><i />{extra}</>}
         <button type="button" className="tex-problems-btn" data-clean={diagnostics.length === 0 || undefined} onClick={() => toggle('problems')} aria-expanded={panel === 'problems'}
-          title={errorCount + warnCount ? `${errorCount} errors, ${warnCount} warnings` : 'No problems'}>
+          data-tip={errorCount + warnCount ? `${errorCount} errors, ${warnCount} warnings` : 'No problems'}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" /><path d="M12 9v4M12 17h.01" /></svg>
           {errorCount + warnCount ? errorCount + warnCount : ''}
         </button>
@@ -693,7 +693,7 @@ export function TeXEditor({ editor, assets = [], name = '', extra = null, addFil
                 <h4>{group}</h4>
                 <div>
                   {items.map((code) => (
-                    <button key={code} type="button" title={code} onClick={() => insertSnippet(view.current, code)}
+                    <button key={code} type="button" data-tip={code} onClick={() => insertSnippet(view.current, code)}
                       dangerouslySetInnerHTML={{ __html: glyph(code) }} />
                   ))}
                 </div>
@@ -771,7 +771,7 @@ export function TeXEditor({ editor, assets = [], name = '', extra = null, addFil
                   <input placeholder={ref.type === 'book' ? 'Publisher' : ref.type === 'inproceedings' ? 'Conference' : 'Journal'} value={ref.journal} onChange={(e) => setRef({ ...ref, journal: e.target.value })} spellCheck={false} />
                   <input placeholder="Year" inputMode="numeric" value={ref.year} onChange={(e) => setRef({ ...ref, year: e.target.value })} />
                   <input placeholder={'Key' + (suggested ? ` (${suggested})` : '')} value={ref.key} onChange={(e) => setRef({ ...ref, key: e.target.value.replace(/\s/g, '') })} spellCheck={false} />
-                  <button type="button" onClick={save}>Save to references.bib and cite</button>
+                  <button type="button" data-sound="ok" onClick={save}>Save reference and cite</button>
                 </div>
               </details>
             </div>
@@ -791,7 +791,7 @@ export function TeXEditor({ editor, assets = [], name = '', extra = null, addFil
               <button type="button" className="tex-fix tex-fix-all" onClick={fixAll}>Fix all that can be fixed automatically ({diagnostics.filter((d) => d.fix).length})</button>
             )}
             {diagnostics.map((item, i) => (
-              <div key={i} className="tex-problem" data-severity={item.severity}>
+              <div key={item.file + ':' + item.line + ':' + item.message} className="tex-problem" data-severity={item.severity}>
                 <button type="button" className="tex-jump" onClick={() => item.file ? setPanel(null) : jump(item.from)}>
                   <b>{item.severity === 'error' ? 'Error' : item.severity === 'warning' ? 'Warning' : 'Tip'}</b>
                   <span>{item.message}</span>

@@ -12,6 +12,7 @@ const AUTO_TITLES = new Set([
   'A or an', 'Apostrophe', 'Spacing', 'Extra punctuation', 'Could of', 'Then or than',
   'A lot', 'Intensive purposes', 'Couldn’t care less', 'Between you and me',
   'Subject and verb', 'Past participle', 'There is / there are', 'Repeated word',
+  'Capitalization', 'Pronoun I',
 ]);
 const layers = ['.commands', 'dialog[open]', '.formula', '.problem-pop', '.spelling-menu', '.selection-tools'];
 const blocked = () => layers.some((selector) => {
@@ -134,9 +135,22 @@ export default function Grammar({ editor, enabled, edit, notice }) {
       if (!empty) return false;
       const before = editor.state.doc.textBetween(Math.max(0, from - 2), from);
       if (!/[\s.,;:!?)\]”’"']$/.test(before)) return false;
+      // Near the caret: within 2 chars, or (Capitalization / Pronoun I) still
+      // inside the word right after the fixed word, with no sentence boundary
+      // crossed since — the moment a person types the following space.
+      const near = (i) => {
+        if (from - i.to > 2) {
+          if (i.title !== 'Capitalization' && i.title !== 'Pronoun I') return false;
+          const doc = editor.state.doc;
+          const word = /^[A-Za-z']+/.exec(doc.textBetween(i.from, Math.min(doc.content.size, i.from + 32)))?.[0] || '';
+          const between = doc.textBetween(i.from + word.length, from);
+          if (!/^ ?[A-Za-z']* ?$/.test(between) || /[.!?]/.test(between)) return false;
+        }
+        return true;
+      };
       const issue = issues.current
         .filter((i) => i.kind === 'grammar' && !i.remove && i.replacements.length === 1
-          && i.replacements[0] && AUTO_TITLES.has(i.title) && i.to <= from && from - i.to <= 2
+          && i.replacements[0] && AUTO_TITLES.has(i.title) && i.to <= from && near(i)
           && editor.state.doc.textBetween(i.from, i.to) === i.text)
         .sort((a, b) => b.to - a.to)[0];
       if (!issue) return false;
@@ -252,7 +266,7 @@ export default function Grammar({ editor, enabled, edit, notice }) {
       view.dispatch(tr);
       glow(done);
       editor.commands.focus();
-      notice(`Fixed ${n} grammar ${n === 1 ? 'issue' : 'issues'}`);
+      notice(`${n} grammar ${n === 1 ? 'issue' : 'issues'} fixed`);
     }
     review.current = reviewNext;
     fixAll.current = applyAll;
@@ -388,7 +402,7 @@ export default function Grammar({ editor, enabled, edit, notice }) {
         type="button"
         className="spell-status proof-status"
         aria-label={enabled ? 'Review plain language and grammar' : 'Enable plain-language checks'}
-        title={enabled ? 'Review plain language and grammar (F8) · turn off with Plain-language check' : 'Enable plain-language checks'}
+        data-tip={enabled ? 'Review plain language and grammar (F8) · turn off with Plain-language check' : 'Enable plain-language checks'}
         onClick={() => (enabled ? review.current?.() : edit({ proof: true }))}
       >
         <Lightbulb />

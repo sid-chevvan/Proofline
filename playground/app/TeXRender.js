@@ -396,7 +396,7 @@ export function renderLatex(source, { imageUrl = () => '', bib = new Map() } = {
           if (w) width = /\\/.test(w[2] || '') ? `${Math.min(100, Number(w[1]) * 100)}%` : w[2] === 'cm' ? `${Number(w[1]) * 37.8}px` : w[2] === 'in' ? `${Number(w[1]) * 96}px` : w[2] === 'mm' ? `${Number(w[1]) * 3.78}px` : w[2] === 'pt' ? `${Number(w[1]) * 1.33}px` : '';
           else if (/scale\s*=\s*([\d.]+)/.test(o[0] || '')) width = `${Math.min(100, Number(/scale\s*=\s*([\d.]+)/.exec(o[0])[1]) * 100)}%`;
           out += url
-            ? `<img src="${url}" alt="${esc(file)}" style="${width ? `width:${width};` : 'max-width:100%;'}max-width:100%">`
+            ? `<img src="${url}" alt="${esc(file)}" loading="lazy" decoding="async" style="${width ? `width:${width};` : 'max-width:100%;'}max-width:100%;height:auto;aspect-ratio:4/3">`
             : `<span class="missing">Image not found: ${esc(file)}</span>`;
           break;
         }

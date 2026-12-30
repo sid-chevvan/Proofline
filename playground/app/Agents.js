@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { native } from './Files';
-import { Copy, X } from './Icons';
+import { Copy, Morph, X } from './Icons';
 
 // "AI agents" dialog: turn on the local MCP server and copy the connection details.
 export default function Agents() {
@@ -46,11 +46,11 @@ export default function Agents() {
           <p>Let tools like Claude Code or Codex list, read and edit your drafts while Proofline is open. It only listens on this computer and needs the private key below.</p>
           <label className="agent-switch">
             <span>Allow agents to connect</span>
-            <button role="switch" aria-checked={!!state?.enabled} onClick={toggle}><i aria-hidden="true" /></button>
+            <button role="switch" aria-label="Allow agents to connect" aria-checked={!!state?.enabled} aria-busy={!state} disabled={!state} onClick={toggle}><i aria-hidden="true" /></button>
           </label>
           {snippets.map(([name, text]) => (
             <div className="agent-snippet" key={name}>
-              <div><b>{name}</b><button onClick={() => copy(name, text)}><Copy /> {copied === name ? 'Copied' : 'Copy'}</button></div>
+              <div><b>{name}</b><button onClick={() => copy(name, text)} data-sound="ok">{copied === name ? <Morph state="check" size={14} /> : <Copy size={14} />} {copied === name ? 'Copied' : 'Copy'}</button></div>
               <pre>{text}</pre>
             </div>
           ))}

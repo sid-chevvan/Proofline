@@ -1,0 +1,168 @@
+/* batu system layer: geometry, motion, focus, bounds. Loaded last, wins ties. */
+.workspace {
+  --spring: linear(0, .2348, .549, .762, .882, .9437, .9739, .9881, .9947, .9976, .999, 1);
+  --ease-out: cubic-bezier(.2, 0, 0, 1);
+  --ease-return: cubic-bezier(.4, 0, .2, 1);
+  --ease-move: cubic-bezier(.65, 0, .25, 1);
+  --press-down: cubic-bezier(.3, .6, .3, 1);
+  --pad: 8px;                       /* wall clearance for end slots */
+  --pad-sm: 6px;
+  --glyph: 18px;                    /* square glyph box */
+  --slot: calc(var(--glyph) + 2 * var(--pad));  /* end slot: glyph + equal clearance both sides */
+  --r-in: 10px;                     /* control radius inside a container */
+  --stroke: rgb(0 0 0 / .1);
+  scrollbar-gutter: stable;
+}
+.workspace[data-theme=Night] { --stroke: rgb(255 255 255 / .12) }
+
+/* --- Equidistant geometry -------------------------------------------------
+   Icon-only controls are square: gap = (size - glyph) / 2 on every wall.
+   Labelled controls put leading and trailing glyphs in equal --slot boxes
+   with --pad to the wall, so both glyphs sit the same distance from their
+   nearest walls. Nested controls use padding = R(outer) - r(inner), the
+   concentric-arc inset: their corner arcs share the container's centre. */
+.workspace .glyph { width: var(--glyph); height: var(--glyph) }
+.workspace :is(.icon, .theme-toggle) {
+  width: 34px; height: 34px; padding: 0; display: grid; place-items: center;
+}
+.workspace .writer .toolbar button {
+  --btn-h: 31px; min-height: var(--btn-h); min-width: var(--btn-h);
+  padding-inline: calc((var(--btn-h) - var(--glyph)) / 2);
+}
+.workspace .writer .toolbar { --r-out: 15px; --r-in: 10px; padding: max(2px, calc(var(--r-out) - var(--r-in))) }
+.workspace .writer .popup { --r-out: 16px; --r-in: 10px; padding: calc(var(--r-out) - var(--r-in)) }
+.workspace .select-menu { --r-out: 15px; --r-in: 9px; padding: calc(var(--r-out) - var(--r-in)) }
+.workspace .context-menu { --r-out: 12px; --r-in: 6px; padding: calc(var(--r-out) - var(--r-in)) }
+.workspace .writer .spelling-menu { --r-out: 14px; --r-in: 8px; padding: calc(var(--r-out) - var(--r-in)) }
+.workspace .writer header .menu > button { padding-right: var(--pad) }
+.workspace .menu > button { padding-inline: var(--pad); gap: var(--pad) }
+.workspace .menu > button > .glyph { width: var(--slot); height: var(--slot) }
+.workspace button.select { padding-inline: var(--pad) }
+.workspace .select { gap: var(--pad) }
+.workspace .select svg { flex: none }
+.workspace .tex-viewer-bar .select { padding-inline: var(--pad-sm) }
+.library nav .new-draft > button { padding-right: var(--pad) }
+.library nav .new-draft > button > .glyph.chev { width: var(--slot); height: var(--slot) }
+.workspace .writer .find { --r-out: 15px; --r-in: 10px; padding: calc(var(--r-out) - var(--r-in)) }
+.workspace .selection-tools > div, .workspace .block-tools { --r-out: 12px; --r-in: 6px; padding: calc(var(--r-out) - var(--r-in)) }
+
+/* --- Never out of bounds -------------------------------------------------- */
+.workspace :is(.popup, .select-menu, .context-menu, .spelling-menu, .commands, .organize, .problem-card, .formula, .ctx) {
+  max-width: calc(100vw - 16px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+  max-height: calc(100dvh - 16px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+}
+.organize.home, .agents { width: min(560px, calc(100vw - 32px)) }
+.organize.home { width: min(385px, calc(100vw - 32px)) }
+.workspace .assistant { top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)) }
+.workspace .writing-chip { max-width: calc(100vw - 16px); flex-wrap: wrap; justify-content: center }
+.workspace .writing-chip i { width: 100%; transform: scaleX(calc(var(--pct, 0) * .01)); transform-origin: left; transition: transform 400ms var(--ease-move) }
+.workspace :is(button, input, select, textarea) { min-width: 0 }
+.workspace footer { padding-bottom: env(safe-area-inset-bottom, 0px) }
+
+/* --- Blended outside strokes (decorative surfaces only) ------------------- */
+.workspace :is(.popup, .commands, .select-menu, .context-menu, .spelling-menu, .problem-card, .ctx) {
+  border-color: transparent;
+  box-shadow: 0 0 0 .5px var(--stroke), 0 12px 36px #1415262e, 0 2px 8px #1415210d;
+}
+@media (resolution: 1x) { .workspace { --stroke: rgb(0 0 0 / .14) } .workspace[data-theme=Night] { --stroke: rgb(255 255 255 / .18) } }
+
+/* --- Surfaces grow from their trigger ------------------------------------- */
+.workspace .spelling-menu { transform-origin: bottom left }
+.workspace .select-menu, .workspace .tex-menu { transform-origin: top left }
+.workspace .context-menu { transform-origin: 0 0 }
+.workspace .writer .popup { transform-origin: top right }
+@keyframes surface-in { from { opacity: 0; transform: translateY(-3px) scale(.96) } }
+.workspace .tip { width: max-content; max-width: calc(100vw - 16px); transition: transform 200ms var(--ease-move), opacity 100ms var(--ease-out), scale 140ms var(--ease-out) }
+
+/* --- Interaction states ---------------------------------------------------- */
+.workspace button, .workspace a, .workspace [role=button] { touch-action: manipulation; -webkit-tap-highlight-color: transparent }
+.workspace button:not(:disabled) { cursor: pointer }
+.workspace button:disabled { cursor: default }
+.workspace button[aria-busy=true] { cursor: progress }
+.workspace :is(button, a) { transition: transform 220ms var(--spring), background-color 140ms var(--ease-out), opacity 140ms var(--ease-out), color 140ms var(--ease-out) }
+.workspace button:not(:disabled):active { transform: scale(.97); transition-duration: 100ms; transition-timing-function: var(--press-down) }
+.workspace :is(button, a):not(:disabled):active > :is(.glyph:not(.chev), svg:not(.spin)) { transform: scale(.9) }
+@media (hover: hover) {
+  .workspace :is(button, a):not(:disabled):hover > :is(.glyph:not(.chevron):not(.chev), svg:not(.spin)) { transform: scale(1.06) }
+}
+@media (hover: none) {
+  .library .page-row .fold .glyph.chevron { display: inline-flex }
+  .library .page-row .fold .glyph:first-child { display: none }
+  .workspace :is(button, a):hover > * { transform: none !important }
+}
+.library .page-row .fold:focus-within .glyph.chevron, .library .page-row .fold:focus-visible .glyph.chevron { display: inline-flex }
+.library .page-row .fold:focus-within .glyph:first-child { display: none }
+.workspace :focus-visible:not(.ProseMirror):not(.cm-content) {
+  outline: 2px solid transparent; outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--page), 0 0 0 4px var(--accent);
+}
+.workspace .tex-divider:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+@media (forced-colors: active) { .workspace :focus-visible { outline: 2px solid Highlight !important; box-shadow: none !important } }
+
+/* Loading: one turn per 900 ms (interaction-states); check pops in on save. */
+.workspace .spin { animation-duration: 900ms }
+.workspace .save svg { animation: save-in 320ms var(--spring) }
+@keyframes save-in { from { opacity: 0; scale: .6 } }
+.workspace .theme-toggle .glyph { animation: theme-in 320ms var(--spring) }
+@keyframes theme-in { from { opacity: 0; rotate: -60deg; scale: .7 } }
+
+/* Touch: 44 px targets, 16 px fields so iOS does not zoom. */
+@media (pointer: coarse) {
+  .workspace :is(.icon, .theme-toggle) { width: 44px; height: 44px }
+  .workspace .notice-dismiss { width: 44px; height: 44px }
+  .workspace .writer .toolbar button { min-width: 44px }
+  .workspace :is(input, textarea, select) { font-size: max(16px, 1em) }
+}
+
+/* Skip link: first tab stop, lands on the workspace heading. */
+.ff-skip {
+  position: fixed; top: max(8px, env(safe-area-inset-top)); left: max(8px, env(safe-area-inset-left)); z-index: 400;
+  padding: 8px 14px; border-radius: 10px; background: var(--ink, #16171a); color: var(--page, #fff);
+  font: 600 13px system-ui; text-decoration: none; opacity: 0; translate: 0 -8px; pointer-events: none;
+  transition: opacity 180ms var(--ease-out), translate 180ms var(--ease-out);
+}
+.ff-skip:focus-visible { opacity: 1; translate: 0 0; pointer-events: auto }
+
+/* Native modal dialogs (Problem / Ask) */
+dialog.problem-pop {
+  position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none;
+  margin: 0; padding: 0; border: 0; background: transparent; display: grid; place-items: center;
+  overscroll-behavior: contain;
+}
+dialog.problem-pop::backdrop { background: #0b0c0f55; backdrop-filter: blur(3px) saturate(.9); -webkit-backdrop-filter: blur(3px) saturate(.9); overflow: hidden; overscroll-behavior: contain }
+dialog.problem-pop:not([open]) { display: none }
+
+/* Notice (footer status): pause-friendly, dismissible, counted repeats. */
+.workspace .notice { display: inline-flex; align-items: center; gap: 6px; min-width: 0 }
+.workspace .notice > span { overflow-wrap: anywhere }
+.workspace .notice-count { font-weight: 700; color: var(--accent) }
+.workspace .notice-dismiss {
+  flex: none; width: 24px; height: 24px; padding: 0; display: grid; place-items: center;
+  border: 0; border-radius: 7px; background: transparent; color: var(--muted); cursor: pointer;
+}
+.workspace .notice-dismiss:hover { background: var(--hover); color: var(--ink) }
+.workspace .notice-dismiss svg { width: 12px; height: 12px }
+
+/* Narrow shapes: header wraps instead of running off-screen; footer status
+   truncates inside its own box (measured breakpoint: 42.5em). */
+@media (width < 42.5em) {
+  .workspace .writer header { flex-wrap: wrap; row-gap: 4px }
+  .workspace .writer header .spacer { min-width: 8px }
+  .workspace .writer footer { margin-inline: 12px; overflow: hidden }
+  .workspace .writer footer .notice { min-width: 0; overflow: hidden }
+  .workspace .writer footer .notice > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+}
+
+/* Engine loading status in the footer (models not ready yet). */
+.workspace .engine-status { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); min-width: 0 }
+.workspace .engine-status svg { flex: none; color: var(--accent) }
+.workspace .engine-bar { position: relative; flex: none; width: 110px; height: 3px; border-radius: 99px; background: var(--hover); overflow: hidden }
+.workspace .engine-bar i { position: absolute; inset: 0; background: var(--accent); transform-origin: left; transition: transform 200ms var(--ease-move) }
+
+/* Save label holds its width across Save / Saving… / Saved. */
+.workspace .writer .save > span { min-width: 3.4em; text-align: left }
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace :is(.save svg, .theme-toggle .glyph, .ff-skip) { animation: none; transition: none }
+  .workspace button:active { transform: none }
+}

@@ -1,0 +1,7 @@
+{
+  "lang": "en",
+  "default": "sentence",
+  "roles": { "title": "sentence", "badge": "sentence" },
+  "names": ["Proofline", "IEXDevs", "Spare Key", "Context.dev", "LaTeX", "TeX", "PDF", "BibTeX"],
+  "ignore": ["**/film/**"]
+}

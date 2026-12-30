@@ -7,7 +7,7 @@ export default function Film() {
         <h1>Spare Key</h1>
         <a href="/">Try Proofline →</a>
       </header>
-      <video aria-label="Spare Key" controls playsInline poster="/poster.jpg" src="/Spare-Key.mp4">
+      <video aria-label="Spare Key" controls playsInline width={1280} height={720} style={{ aspectRatio: '16 / 9', width: '100%', height: 'auto' }} poster="/poster.jpg" src="/Spare-Key.mp4">
         <track kind="captions" srcLang="en" label="English" src="/Spare-Key.vtt" />
       </video>
       <small>

@@ -255,7 +255,7 @@ function HomeDialog({home,suggested,warning,choose,close}) {
           <button className="icon" aria-label="Close" onClick={close}><X size={18}/></button>
         </header>
         <p>{home || 'New pages save here. Files you open stay in their original folders.'}</p>
-        <button onClick={()=>choose('default')} title={suggested}>
+        <button onClick={()=>choose('default')} data-tip={suggested}>
           <FolderPlus/>{suggested?'Use Documents\\Proofline':'Create Proofline in a folder…'}
         </button>
         <button onClick={()=>choose('folder')}><FolderOpen/>Choose folder…</button>

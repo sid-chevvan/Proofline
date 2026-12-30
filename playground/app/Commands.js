@@ -12,7 +12,7 @@ import {
   Maximize2, GripVertical, Plus, Search, Copy, Trash2, MoveUp, MoveDown, Rows3,
   ArrowLeft, ArrowRight, ArrowDown, ArrowUp, WrapText,
   PanelTop, PanelLeft, TableCellsMerge, TableCellsSplit, TextCursorInput, SpellCheck, NotebookPen,
-  PaintBucket, ChevronsUpDown, Link2Off, BetweenHorizontalStart, Target, Timer, History, Bot,
+  PaintBucket, ChevronsUpDown, Link2Off, BetweenHorizontalStart, Target, Timer, History, Bot, X,
 } from './Icons';
 import { tool } from './Writing';
 import { openAssistant } from './Acp';
@@ -356,7 +356,7 @@ function Picker({ value, close }) {
   const pages=value.title==='Link to page';
   return <dialog className="organize" ref={dialog} onCancel={close} onClick={(e)=>{if(e.target===dialog.current)close()}}>
     <div>
-      <header><h2>{value.title}</h2><button className="icon" onClick={close} aria-label="Close">×</button></header>
+      <header><h2>{value.title}</h2><button className="icon" onClick={close} aria-label="Close"><X /></button></header>
       {pages && <input autoFocus placeholder="Search pages" value={search} onChange={(e)=>setSearch(e.target.value)} />}
       {!value.options.length && <p>Create another page to link to it.</p>}
       <div className={pages?'link-options':'emoji-options'}>
@@ -564,7 +564,7 @@ export default function Commands(props) {
 
   const prevent=(ev)=>{if(ev.target.closest('button'))ev.preventDefault();};
   const iconButton=([name, Icon, run, disabled])=>(
-    <button key={name} title={name} aria-label={name} onClick={run} disabled={disabled}><Icon /></button>
+    <button key={name} data-tip={name} aria-label={name} onClick={run} disabled={disabled}><Icon /></button>
   );
   return <>
     <DragHandle editor={e} className="block-grip"
@@ -583,7 +583,7 @@ export default function Commands(props) {
           if (btn) btn.style.marginTop=eq && dom.offsetHeight>30 ? Math.round((dom.offsetHeight-26)/2)+'px' : '';
         });
       }}>
-      <button aria-label="Add block below" title="Click to add a block below, Alt-click to add above" onClick={(ev)=>{
+      <button aria-label="Add block below" data-tip="Click to add a block below, Alt-click to add above" onClick={(ev)=>{
         const pos=hover.current, node=pos>=0 ? e.state.doc.nodeAt(pos) : null;
         if (!node) return;
         if (ev.altKey) { e.chain().focus().insertContentAt(pos,{type:'paragraph'}).setTextSelection(pos+1).run(); manual(); return; }
@@ -591,7 +591,7 @@ export default function Commands(props) {
         e.chain().focus().insertContentAt(end,{type:'paragraph'}).setTextSelection(end+1).run();
         manual();
       }}><Plus /></button>
-      <button aria-label="Block actions" title="Drag to move or click for commands"
+      <button aria-label="Block actions" data-tip="Drag to move or click for commands"
         onMouseEnter={()=>{
           const pos=hover.current, node=pos>=0 ? e.state.doc.nodeAt(pos) : null;
           if (node && !sheenKey.getState(e.state)?.pinned) e.view.dispatch(e.state.tr.setMeta(sheenKey,{from:pos,to:pos+node.nodeSize,hover:true}));
@@ -649,9 +649,9 @@ export default function Commands(props) {
       <Select label="Code language" value={state.language||''}
         options={[{value:'',label:'Plain text'},...languages.map((lang)=>({value:lang,label:lang}))]}
         onChange={(v)=>e.chain().focus().updateAttributes('codeBlock',{language:v||null}).run()} />
-      <button onClick={async()=>{
-        try {await navigator.clipboard.writeText(e.state.selection.$from.parent.textContent);notice('Code copied');}
-        catch {notice('Couldn’t access clipboard');}
+      <button data-sound="ok" onClick={async()=>{
+        try {await navigator.clipboard.writeText(e.state.selection.$from.parent.textContent);notice('Code block copied');}
+        catch {notice('Couldn’t access the clipboard. Use Ctrl+C instead.');}
       }}><Copy />Copy code</button>
       <button onClick={()=>props.edit({nowrap:!doc.nowrap})} aria-pressed={!doc.nowrap}><WrapText/>Wrap code</button>
       <button onClick={()=>e.chain().focus().toggleCodeBlock().run()}>Turn into text</button>

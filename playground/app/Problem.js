@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { playSound } from './Sound';
 
 // One place for every error the user can hit: a clear popup in plain language.
 export function reportProblem(problem) {
@@ -20,6 +21,13 @@ export function askInput(opts) {
 }
 
 const HOLD_MS = 1000;
+
+// Focus return for dialogs whose trigger unmounted while open (menu items):
+// trigger first, then the header control that owns the menu, never <body>.
+function restoreAfterDialog(trigger) {
+  if (trigger && trigger !== document.body && trigger.isConnected) { trigger.focus({ preventScroll: true }); return; }
+  document.querySelector('.workspace .writer header .menu > button, .workspace .writer .save')?.focus({ preventScroll: true });
+}
 // Destructive actions need a deliberate press-and-hold, with a fill that shows the time left.
 function HoldButton({ label, onDone, onFinish }) {
   const [holding, setHolding] = useState(false);
@@ -54,34 +62,42 @@ function AskDialog() {
     return () => window.removeEventListener('slop-ask', on);
   }, []);
   const current = queue[0];
+  const dialog = useRef(null);
   useEffect(() => { setClosing(false); if (current) setValue(current.value || ''); }, [current]);
+  const trigger = useRef(null);
   useEffect(() => {
     if (!current) return undefined;
-    (current.input ? field.current : current.danger ? document.querySelector('.ask-cancel') : ok.current)?.focus();
+    trigger.current = document.activeElement;
+    playSound('pop');
+    if (dialog.current && !dialog.current.open) dialog.current.showModal();
+    (current.input ? field.current : current.danger ? dialog.current?.querySelector('.ask-cancel') : ok.current)?.focus();
     if (current.input) field.current?.select();
+    return undefined;
   }, [current]);
-  const done = (result) => { current.resolve(result); setQueue((q) => q.slice(1)); };
+  const done = (result) => {
+    if (dialog.current?.open) dialog.current.close();
+    restoreAfterDialog(trigger.current);
+    current.resolve(result); setQueue((q) => q.slice(1));
+  };
   useEffect(() => {
     if (!current) return undefined;
     const key = (e) => {
-      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (document.querySelector('.ask-danger.finished')) return; current.resolve(current.input ? null : false); setQueue((q) => q.slice(1)); }
-      else if (e.key === 'Enter' && !current.danger && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); e.stopPropagation(); current.resolve(current.input ? field.current?.value ?? '' : true); setQueue((q) => q.slice(1)); }
-      else if (e.key === 'Tab') {
-        const items = [...document.querySelectorAll('.ask-card input, .ask-card button')];
-        if (!items.length) return;
-        const at = items.indexOf(document.activeElement), next = items[(at + (e.shiftKey ? -1 : 1) + items.length) % items.length];
-        e.preventDefault(); next.focus();
+      if (e.key === 'Enter' && !current.danger && !(e.target instanceof HTMLButtonElement)) {
+        e.preventDefault(); e.stopPropagation();
+        done(current.input ? field.current?.value ?? '' : true);
       }
     };
     document.addEventListener('keydown', key, true);
     return () => document.removeEventListener('keydown', key, true);
   }, [current]);
-  if (!current) return null;
-  const cancel = () => done(current.input ? null : false);
+  const cancel = () => { if (current) done(current.input ? null : false); };
   return (
-    <div className={'problem-pop' + (closing ? ' closing' : '')} role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget && !closing) cancel(); }}>
-      <div className="problem-card ask-card" role="alertdialog" aria-modal="true" aria-labelledby="ask-title">
-        <h2 id="ask-title">{current.title || (current.input ? 'Enter a value' : 'Are you sure?')}</h2>
+    <dialog ref={dialog} className={'problem-pop' + (closing ? ' closing' : '')} aria-labelledby="ask-title"
+      onCancel={(e) => { if (document.querySelector('.ask-danger.finished')) { e.preventDefault(); return; } cancel(); }}
+      onClick={(e) => { if (e.target === dialog.current && !closing) cancel(); }}>
+      {current && (
+      <div className="problem-card ask-card">
+        <h2 id="ask-title">{current.title || (current.input ? 'Enter a value' : 'Delete this draft?')}</h2>
         {current.message && <p>{current.message}</p>}
         {current.input && (
           <input ref={field} className="ask-input" value={value} placeholder={current.placeholder || ''} spellCheck={false}
@@ -91,10 +107,10 @@ function AskDialog() {
           <button type="button" className="ask-cancel" onClick={cancel}>Cancel</button>
           {current.danger
             ? <HoldButton label={current.confirmLabel || 'Delete'} onFinish={() => setClosing(true)} onDone={() => done(true)} />
-            : <button ref={ok} type="button" onClick={() => done(current.input ? value : true)}>{current.confirmLabel || 'OK'}</button>}
+            : <button ref={ok} type="button" onClick={() => done(current.input ? value : true)}>{current.confirmLabel || 'Continue'}</button>}
         </div>
-      </div>
-    </div>
+      </div>)}
+    </dialog>
   );
 }
 
@@ -156,32 +172,42 @@ function ProblemCard() {
   }, []);
 
   const current = queue[0];
+  const dialog = useRef(null);
+  const trigger = useRef(null);
+  const dismiss = () => {
+    if (dialog.current?.open) dialog.current.close();
+    restoreAfterDialog(trigger.current);
+    setQueue((q) => q.slice(1));
+  };
   useEffect(() => {
     if (!current) return undefined;
+    trigger.current = document.activeElement;
+    playSound('err');
+    if (dialog.current && !dialog.current.open) dialog.current.showModal();
     button.current?.focus();
-    const key = (e) => { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); setQueue((q) => q.slice(1)); } };
-    document.addEventListener('keydown', key, true);
-    return () => document.removeEventListener('keydown', key, true);
+    return undefined;
   }, [current]);
 
-  if (!current) return null;
-  const lines = String(current.message).split('\n').filter(Boolean);
+  const lines = current ? String(current.message).split('\n').filter(Boolean) : [];
   return (
-    <div className="problem-pop" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) setQueue((q) => q.slice(1)); }}>
-      <div className="problem-card" role="alertdialog" aria-modal="true" aria-labelledby="problem-title">
+    <dialog ref={dialog} className="problem-pop" aria-labelledby="problem-title"
+      onCancel={dismiss}
+      onClick={(e) => { if (e.target === dialog.current) dismiss(); }}>
+      {current && (
+      <div className="problem-card">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5" /><path d="M12 7.5v5.5M12 16.5h.01" /></svg>
         <h2 id="problem-title">{current.title || 'Something went wrong'}</h2>
-        {lines.map((line, i) => <p key={i}>{line}</p>)}
-        {current.items?.length > 0 && <ul>{current.items.map((item, i) => <li key={i}>{item}</li>)}</ul>}
+        {lines.map((line) => <p key={line}>{line}</p>)}
+        {current.items?.length > 0 && <ul>{current.items.map((item) => <li key={item}>{item}</li>)}</ul>}
         {current.hint && <p className="problem-hint">{current.hint}</p>}
         {current.detail && current.detail !== current.message && (
           <details><summary>Technical details</summary><code>{current.detail}</code></details>
         )}
         <div className="problem-actions">
           {queue.length > 1 && <span>{queue.length - 1} more</span>}
-          <button ref={button} type="button" onClick={() => setQueue((q) => q.slice(1))}>OK</button>
+          <button ref={button} type="button" onClick={dismiss}>Got it</button>
         </div>
-      </div>
-    </div>
+      </div>)}
+    </dialog>
   );
 }

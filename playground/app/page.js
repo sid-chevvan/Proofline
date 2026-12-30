@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { EditorContent, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import { Markdown, MarkdownManager } from '@tiptap/markdown';
@@ -22,6 +22,7 @@ import {
   NotebookPen,
   FileClock,
   WholeWord,
+  X,
 } from './Icons';
 import { useFiles } from './Files';
 import Agents from './Agents';
@@ -37,6 +38,9 @@ import './workspace.css';
 import './fluid.css';
 import './writing.css';
 import './tex.css';
+import './batu.css';
+import Sound, { playSound } from './Sound';
+import { engineState } from './engine.mjs';
 import Spelling from './Spelling';
 import { useTheme } from './Theme';
 import Toolbar, { SearchExtension } from './Toolbar';
@@ -181,7 +185,7 @@ export default function Playground() {
     try {
       localStorage.setItem('slop.' + key, value);
     } catch {
-      setError('Couldn’t save this preference.');
+      setError('Couldn’t save this preference. Try again.');
     }
   }
   function toggle() {
@@ -344,7 +348,7 @@ export default function Playground() {
       files.forget(doc.id);
       deleteTeXAssets(doc.id);
     } catch {
-      setError('Can’t delete from the app’s storage.');
+      setError('Can’t delete from the app’s storage. Export a copy, then free up space and try again.');
       return;
     }
     setSession((n) => n + 1);
@@ -364,7 +368,7 @@ export default function Playground() {
     try {
       for (const d of picked) { localStorage.removeItem(prefix + d.id); files.forget(d.id); deleteTeXAssets(d.id); }
     } catch {
-      setError('Can’t delete from the app’s storage.');
+      setError('Can’t delete from the app’s storage. Export a copy, then free up space and try again.');
       return false;
     }
     const rest = list.filter((d) => !set.has(d.id));
@@ -438,8 +442,9 @@ export default function Playground() {
 
   if (!doc) return null;
   return (
-    <div className="workspace" data-theme={theme}>
+    <div className="workspace" id="main" tabIndex={-1} data-theme={theme}>
       {appearance.tiles}
+      <Sound />
       <Tooltip />
       <ContextMenu />
       <ProblemPopup />
@@ -453,7 +458,45 @@ export default function Playground() {
 
 function Writer({ doc, docs, edit, open, createChild, files, openDisk, remove, removeMany, error, show, setShow, sidebar, toggle, saving, theme, appearance }) {
   const [menu, setMenu] = useState('');
-  const [notice, setNotice] = useState('');
+  const [engine, setEngine] = useState(engineState);
+  useEffect(() => {
+    const on = (e) => setEngine(e.detail);
+    window.addEventListener('engine-progress', on);
+    return () => window.removeEventListener('engine-progress', on);
+  }, []);
+  const [noticeText, setNoticeText] = useState('');
+  const [noticeN, setNoticeN] = useState(0);
+  const noticeTimer = useRef(null), noticeEnd = useRef(0), noticeLeft = useRef(0);
+  const clearNotice = useCallback(() => {
+    clearTimeout(noticeTimer.current); noticeTimer.current = null;
+    setNoticeText(''); setNoticeN(0);
+  }, []);
+  const armNotice = useCallback((ms) => {
+    clearTimeout(noticeTimer.current);
+    noticeEnd.current = performance.now() + ms;
+    noticeTimer.current = setTimeout(clearNotice, ms);
+  }, [clearNotice]);
+  const setNotice = useCallback((msg) => {
+    if (!msg) { clearNotice(); return; }
+    const err = /couldn’t|couldn't|can’t|can't|fail|unavailable|no \w+ (found|available|errors)/i.test(msg);
+    setNoticeText((prev) => { if (prev !== msg) setNoticeN(1); else setNoticeN((n) => n + 1); return msg; });
+    playSound(err ? 'err' : 'ok');
+    armNotice(Math.min(10000, Math.max(4000, 1800 + 55 * msg.length)) * (err ? 1.5 : 1));
+  }, [armNotice, clearNotice]);
+  const pauseNotice = useCallback(() => {
+    if (!noticeTimer.current) return;
+    clearTimeout(noticeTimer.current); noticeTimer.current = null;
+    noticeLeft.current = Math.max(0, noticeEnd.current - performance.now());
+  }, []);
+  const resumeNotice = useCallback(() => {
+    if (noticeTimer.current) return;
+    armNotice(Math.max(1000, noticeLeft.current || 1000));
+  }, [armNotice]);
+  useEffect(() => {
+    const vis = () => { if (document.hidden) pauseNotice(); else resumeNotice(); };
+    document.addEventListener('visibilitychange', vis);
+    return () => { document.removeEventListener('visibilitychange', vis); clearTimeout(noticeTimer.current); };
+  }, [pauseNotice, resumeNotice]);
   const [actionError, setActionError] = useState('');
   useEffect(() => { if (error) reportProblem(humanize(error)); }, [error]);
   useEffect(() => { if (actionError) { reportProblem(humanize(actionError, 'That didn’t work')); setActionError(''); } }, [actionError]);
@@ -522,11 +565,22 @@ function Writer({ doc, docs, edit, open, createChild, files, openDisk, remove, r
       document.removeEventListener('keydown', dismiss);
     };
   }, []);
+  // Spinner earns its place: shown only after 300 ms, kept at least 500 ms.
+  const pendingNow = saving || (doc ? files.details(doc.id).pending : false);
+  const [showBusy, setShowBusy] = useState(false);
+  const busySince = useRef(0);
   useEffect(() => {
-    if (!notice) return;
-    const timer = setTimeout(() => setNotice(''), 3000);
-    return () => clearTimeout(timer);
-  }, [notice]);
+    if (pendingNow) {
+      busySince.current = performance.now();
+      const t = setTimeout(() => setShowBusy(true), 300);
+      return () => clearTimeout(t);
+    }
+    if (showBusy) {
+      const left = Math.max(0, 500 - (performance.now() - busySince.current));
+      const t = setTimeout(() => setShowBusy(false), left);
+      return () => clearTimeout(t);
+    }
+  }, [pendingNow, showBusy]);
   useEffect(() => {
     function shortcut(e) {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'o' && files.available) {
@@ -655,7 +709,7 @@ function Writer({ doc, docs, edit, open, createChild, files, openDisk, remove, r
       const job = startTeXCompile({ text, engine, assets: texAssets.assets });
       const pdf = await job.promise;
       download('pdf', pdf);
-      setNotice('PDF exported');
+      setNotice('Draft exported as PDF');
     } catch (err) {
       setNotice('');
       setActionError(err?.message || 'Compilation failed.');
@@ -694,17 +748,17 @@ function Writer({ doc, docs, edit, open, createChild, files, openDisk, remove, r
   const headerBar = (
     <header>
       {!sidebar && (
-        <button aria-label="Open sidebar" title="Open sidebar" onClick={toggle}><PanelLeft /></button>
+        <button aria-label="Open sidebar" data-tip="Open sidebar" onClick={toggle}><PanelLeft /></button>
       )}
       <button className="save" onClick={() => edit({})} aria-label="Save draft"
-        title={disk.path || 'Save locally (Ctrl+S)'} aria-busy={busy}>
-        {unsaved ? <Save /> : busy ? <LoaderCircle className="spin" /> : <Check />}
+        data-tip={disk.path || 'Save locally (Ctrl+S)'} aria-busy={busy}>
+        {unsaved ? <Save /> : busy && showBusy ? <LoaderCircle className="spin" /> : busy ? <Save /> : <Check />}
         <span aria-live="polite">{disk.error ? 'Retry' : unsaved ? 'Save' : busy ? 'Saving…' : 'Saved'}</span>
       </button>
       <input hidden ref={file} type="file" accept=".txt,.md,.markdown,.tex,.ltx,.latex" onChange={loadFile} />
       <div className="spacer" />
       {appearance.button}
-      <button type="button" aria-label="Assistant" title="Assistant" onClick={openAssistant}><Bot /></button>
+      <button type="button" aria-label="Assistant" data-tip="Assistant" onClick={openAssistant}><Bot /></button>
       {dropdown(
         'Examples',
         BookOpen,
@@ -726,7 +780,7 @@ function Writer({ doc, docs, edit, open, createChild, files, openDisk, remove, r
             onClick={async () => {
               try {
                 await navigator.clipboard.writeText(text);
-                setNotice('Text copied');
+                setNotice('Text copied to clipboard');
               } catch {
                 reportProblem(humanize('clipboard'));
               }
@@ -801,7 +855,7 @@ function Writer({ doc, docs, edit, open, createChild, files, openDisk, remove, r
       aria-label="Document title"
       placeholder="Untitled"
       value={doc.title}
-      title={doc.autoTitle ? 'From the first line. Type to rename.' : 'Clear the title to use the first line.'}
+      data-tip={doc.autoTitle ? 'From the first line. Type to rename.' : 'Clear the title to use the first line.'}
       onFocus={(e) => { if (doc.autoTitle) e.target.select(); }}
       onChange={(e) => edit({ title: e.target.value, autoTitle: false })}
       onBlur={() => {
@@ -830,10 +884,27 @@ function Writer({ doc, docs, edit, open, createChild, files, openDisk, remove, r
   const writingTools = editor && <WritingTools editor={editor} doc={doc} setNotice={setNotice} />;
   const footerBar = (
     <footer>
-      <span className="count" title={text.length + ' characters'}>
+      <span className="count" data-tip={text.length + ' characters'}>
         {words.toLocaleString('en-US')} {words === 1 ? 'word' : 'words'}{words > 120 && !doc.tex ? ` · ${Math.max(1, Math.round(words / 230))} min read` : ''}
       </span>
-      <span role="status" title={disk.path}>{notice || disk.name || (doc.saved && !files.home ? 'Local draft' : '')}</span>
+      {!doc.tex && engine.phase === 'loading' && (
+        <span className="engine-status" role="status" aria-live="polite" aria-label={`Engine downloading, ${engine.pct}%`}>
+          <LoaderCircle className="spin" size={13} aria-hidden="true" />
+          <span>Engine downloading — {engine.pct}%</span>
+          <span className="engine-bar" role="progressbar" aria-valuenow={engine.pct} aria-valuemin={0} aria-valuemax={100} aria-label="Engine downloading">
+            <i style={{ transform: `scaleX(${engine.pct / 100})` }} />
+          </span>
+        </span>
+      )}
+      {!doc.tex && engine.phase === 'error' && (
+        <span className="engine-status" role="status">Engine unavailable — reload to retry</span>
+      )}
+      <span className="notice" role="status" aria-live="polite" data-tip={disk.path || undefined}
+        onPointerEnter={pauseNotice} onPointerLeave={resumeNotice} onFocus={pauseNotice} onBlur={resumeNotice}>
+        <span>{noticeText || disk.name || (doc.saved && !files.home ? 'Local draft' : '')}</span>
+        {noticeText && noticeN > 1 && <b className="notice-count" aria-label={`repeated ${noticeN} times`}>×{noticeN}</b>}
+        {noticeText && <button type="button" className="notice-dismiss" aria-label="Dismiss notification" data-sound="pop" onClick={clearNotice}><X size={12} /></button>}
+      </span>
       {!doc.tex && <Spelling editor={editor} enabled={doc.spell !== false} edit={edit} notice={setNotice} />}
       {!doc.tex && editor && <Grammar editor={editor} enabled={doc.proof !== false} edit={edit} notice={setNotice} />}
     </footer>

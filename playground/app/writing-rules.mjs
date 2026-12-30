@@ -82,6 +82,25 @@ function grammar(issues, text, re, title, message, replacement) {
 function rules(text) {
   const issues = [];
 
+  // Autocorrect-grade rules: one obvious fix, safe to apply while typing.
+  each(text, /(^|[.!?]+["'’”\]]?[ \t]+)([a-z])/g, (match) => {
+    const before = text.slice(Math.max(0, match.index - 32), match.index);
+    if (/\b(e\.g|i\.e|etc|vs|mr|mrs|ms|dr|prof|fig|approx|dept|est)\.?$/i.test(before)) return;
+    if (/\b[A-Za-z]\.?$/.test(before)) return; // initial, e.g. "J. smith"
+    const at = match.index + match[1].length;
+    add(issues, text, at, at + 1, 'grammar', 'Capitalization',
+      'Capitalize the first letter of a sentence.', [match[2].toUpperCase()]);
+  });
+
+  each(text, /\bi('m|'ve|'ll|'d|’m|’ve|’ll|’d)\b/gi, (match) => {
+    add(issues, text, match.index, match.index + match[0].length, 'grammar', 'Pronoun I',
+      'Write “I” for yourself.', [`I${match[1]}`]);
+  });
+  each(text, /\bi\b/g, (match) => {
+    add(issues, text, match.index, match.index + 1, 'grammar', 'Pronoun I',
+      'Write “I” for yourself.', ['I']);
+  });
+
   each(text, /\b([A-Za-z][A-Za-z'’\-]*)[ \t]+\1\b/gi, (match) => {
     if (ALLOWED_DUPLICATES.has(match[1].toLowerCase())) return;
     add(issues, text, match.index, match.index + match[0].length, 'grammar', 'Repeated word',
@@ -292,6 +311,61 @@ function prune(issues) {
   return out;
 }
 
+// Plain rewrites for common clichés. '' means the phrase is filler: cut it.
+// Phrases not listed keep the generic cut suggestion.
+const SLOP_REPLACEMENTS = {
+  'let that sink in': '',
+  'let that sink in for a moment': '',
+  'let that sink in for a second': '',
+  'in the grand scheme of things': '',
+  'the bottom line': '',
+  'the future is now': '',
+  'the future is here': '',
+  'in case you needed to hear this': '',
+  "it's a marathon, not a sprint": '',
+  'done is better than perfect': '',
+  'first things first': '',
+  'one thing to keep in mind': '',
+  'a double-edged sword': 'a trade-off',
+  'a stark reminder': 'a clear sign',
+  'at the forefront of': 'leading',
+  'a new era of': 'a new stage of',
+  'a significant leap forward': 'a major step forward',
+  'a world of possibilities': 'many possibilities',
+  'level up your': 'improve your',
+  'a win-win situation': 'a good outcome for everyone',
+  'a treasure trove of': 'a rich source of',
+  'hidden gem': 'lesser-known place',
+  'a hidden gem': 'a lesser-known place',
+  'bustling metropolis': 'busy city',
+  'nestled in the heart of': 'in the middle of',
+  'more than happy to': 'glad to',
+  'take things to the next level': 'do better',
+  'take it to the next level': 'do better',
+  'the key takeaway': 'the main point',
+  'as a rule of thumb': 'usually',
+  'make all the difference': 'matter a lot',
+  'a solid foundation for': 'a strong basis for',
+  'drive meaningful results': 'get measurable results',
+  'tailored to your specific needs': 'built for your needs',
+  'bring your vision to life': 'build your vision',
+  'dedication and hard work': 'steady effort',
+  'particularly impressed by': 'impressed by',
+  'ruffle some feathers': 'cause upset',
+  'completely changed the way': 'changed the way',
+  'the real magic happens when': 'things work best when',
+  'the possibility of working together': 'working together',
+  "unpack what's happening": "look at what's happening",
+  'off the beaten path': 'away from the usual route',
+  'only scratching the surface': 'just getting started',
+  'the challenge lies in': 'the difficulty is',
+  'a hub for innovation': 'a center for new ideas',
+  'complex and multifaceted': 'complex',
+  'a welcome respite': 'a welcome break',
+  'strikes a balance between': 'balances',
+  'a breeze to': 'easy to',
+};
+
 export function findIssues(text, slop) {
   if (!text || !text.trim()) return [];
   const issues = rules(text);
@@ -301,11 +375,24 @@ export function findIssues(text, slop) {
       if (covered) continue;
       const phrase = text.slice(match.from, match.to).trim();
       if (!phrase) continue;
-      issues.push({
-        from: match.from, to: match.to, kind: 'slop', title: 'AI cliché',
-        message: `“${phrase}” is on the Proofline cliché list. Try your own wording.`,
-        replacements: [], remove: true, text: text.slice(match.from, match.to),
-      });
+      const key = phrase.replaceAll('’', "'").toLowerCase();
+      if (key in SLOP_REPLACEMENTS) {
+        const value = SLOP_REPLACEMENTS[key];
+        issues.push({
+          from: match.from, to: match.to, kind: 'slop', title: 'AI cliché',
+          message: value
+            ? `“${phrase}” is a cliché. Try “${keepCase(phrase, value)}” instead.`
+            : `“${phrase}” is a cliché and adds nothing. Cut it.`,
+          replacements: value ? [keepCase(phrase, value)] : [],
+          remove: !value, text: text.slice(match.from, match.to),
+        });
+      } else {
+        issues.push({
+          from: match.from, to: match.to, kind: 'slop', title: 'AI cliché',
+          message: `“${phrase}” is on the Proofline cliché list. Try your own wording.`,
+          replacements: [], remove: true, text: text.slice(match.from, match.to),
+        });
+      }
     }
   }
   return prune(issues);

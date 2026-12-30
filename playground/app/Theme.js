@@ -55,7 +55,7 @@ export function useTheme(preference) {
   const name = dark ? 'Switch to light mode' : 'Switch to dark mode';
   return {
     theme, mode, choose,
-    button: <button type="button" aria-label={name} title={name} className="theme-toggle"
+    button: <button type="button" aria-label={name} data-tip={name} className="theme-toggle"
       onClick={() => choose(dark ? light : 'Night')}>{dark ? <Sun/> : <Moon/>}</button>,
     tiles: flip && <div className="theme-flip" aria-hidden="true" style={{'--cols':flip.cols,'--rows':flip.rows}}>
       {flip.delays.map((delay,i) => <div key={i} style={{'--delay':delay+'ms'}}>

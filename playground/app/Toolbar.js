@@ -164,7 +164,7 @@ export default function Toolbar({ editor, tex, children }) {
         }}
       >
         <button
-          title="Undo"
+          data-tip="Undo"
           aria-label="Undo"
           disabled={!tex && !active.undo}
           onClick={() => apply('undo')}
@@ -172,7 +172,7 @@ export default function Toolbar({ editor, tex, children }) {
           <Undo2 />{tex && <span className="tb-label">Undo</span>}
         </button>
         <button
-          title="Redo"
+          data-tip="Redo"
           aria-label="Redo"
           disabled={!tex && !active.redo}
           onClick={() => apply('redo')}
@@ -187,7 +187,7 @@ export default function Toolbar({ editor, tex, children }) {
             else chain.setParagraph().run();
           }} />}
         {active.aligned && (
-          <button aria-label="Align left" title="Align left (Ctrl+Shift+L)"
+          <button aria-label="Align left" data-tip="Align left (Ctrl+Shift+L)"
             onClick={() => editor.chain().focus().setTextAlign('left').run()}>
             <AlignLeft />
           </button>
@@ -196,19 +196,19 @@ export default function Toolbar({ editor, tex, children }) {
           <button
             key={name}
             aria-label={name}
-            title={name}
+            data-tip={name}
             aria-pressed={active.marks[i]}
             onClick={() => apply(command)}
           >
             <Icon />
           </button>
         ))}
-        {!tex && <button aria-label="All commands" title="All commands (Ctrl+/)"
+        {!tex && <button aria-label="All commands" data-tip="All commands (Ctrl+/)"
           onClick={() => editor.view.dom.dispatchEvent(new CustomEvent('all-commands'))}>/</button>}
         {children}
         <button
           aria-label="Find and replace"
-          title="Find and replace"
+          data-tip="Find and replace"
           aria-expanded={finding}
           onClick={() => (tex && window.slopTeX ? window.slopTeX.find() : setFinding(!finding))}
         >

@@ -80,7 +80,7 @@ function cleanPassage(input) {
   return input.trim().split(/\s+/,160).join(' ').replaceAll('’', "'").replaceAll('\\n',' ').replace(/[0-9]+/g,'0').replace(/[^a-zA-Z0 ,.'?!:;-]+/g,' ').replace(/ +/g,' ').trim()
 }
 const rankCutoff = 1292
-const fontCutoff = -180
+const fontCutoff = -56
 const conservativeCutoff = 2389
 function scoreDocument(text, feature='ss01') {
   text = ' ' + text + ' '

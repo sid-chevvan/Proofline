@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { native } from './Files';
 import { askConfirm, reportProblem } from './Problem';
-import { Bot, SendHorizontal, X, CornerDownLeft } from './Icons';
+import { Bot, Morph, X, CornerDownLeft } from './Icons';
 
 // Assistant panel: talks to a coding agent over the Agent Client Protocol (JSON-RPC, one message per line).
 // The desktop app starts the agent's process; this file speaks the protocol and shows the conversation.
@@ -201,9 +201,11 @@ export default function Assistant({ editor, doc, setNotice }) {
           <form className="assistant-input" onSubmit={(e) => { e.preventDefault(); ask(draft); }}>
             <textarea rows={2} value={draft} placeholder="Ask about this draft…" onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(draft); } }} />
-            {status === 'busy'
-              ? <button type="button" aria-label="Stop" onClick={cancel}><X /></button>
-              : <button type="submit" aria-label="Send" disabled={!draft.trim()}><SendHorizontal /></button>}
+            <button type="submit" aria-label={status === 'busy' ? 'Stop generating' : 'Send message'}
+              disabled={status !== 'busy' && !draft.trim()}
+              onClick={status === 'busy' ? (e) => { e.preventDefault(); cancel(); } : undefined}>
+              <Morph state={status === 'busy' ? 'close' : 'send'} size={17} />
+            </button>
           </form>
           <button type="button" className="assistant-disconnect" onClick={stop}>Disconnect</button>
         </>

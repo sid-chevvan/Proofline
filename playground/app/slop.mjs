@@ -166,10 +166,32 @@ let loaded;
 export function loadSlop() {
   if (loaded) return loaded;
   loaded = (async () => {
-    const response = await fetch('/slop-model.json');
-    if (!response.ok) throw new Error('Style model unavailable');
-    const data = await response.json();
-    return buildMatcher(data.phrases || []);
-  })().catch(() => buildMatcher([]));
+    const { setEnginePart, failEngine } = await import('./engine.mjs');
+    try {
+      const response = await fetch('/slop-model.json');
+      if (!response.ok) throw new Error('Style model unavailable');
+      if (!response.body) throw new Error('Style model unavailable');
+      const total = Number(response.headers.get('content-length')) || 104452;
+      const reader = response.body.getReader();
+      const chunks = [];
+      let got = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        got += value.length;
+        setEnginePart('slop', got / total);
+      }
+      const bytes = new Uint8Array(got);
+      let at = 0;
+      for (const chunk of chunks) { bytes.set(chunk, at); at += chunk.length; }
+      const data = JSON.parse(new TextDecoder().decode(bytes));
+      setEnginePart('slop', 1);
+      return buildMatcher(data.phrases || []);
+    } catch {
+      failEngine('slop');
+      return buildMatcher([]);
+    }
+  })();
   return loaded;
 }

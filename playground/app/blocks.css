@@ -132,13 +132,13 @@
 .page-link::before {content:'';width:17px;height:19px;flex:none;background:var(--muted);mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='20' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 2H4a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7zM10 2v5h4M6 11h5M6 14h5'/%3E%3C/svg%3E") center/contain no-repeat}
 .tree-node .subtree {margin-left:14px}
 .library .page-row .fold {width:30px;flex:none;padding:0;justify-content:center}
-.library .page-row .fold .chevron,.library .page-row .fold:hover svg:first-child {display:none}
-.library .page-row .fold:hover .chevron {display:block}
+.library .page-row .fold .chevron,.library .page-row .fold:is(:hover,:focus-within,:focus-visible) svg:first-child {display:none}
+.library .page-row .fold:is(:hover,:focus-within,:focus-visible) .chevron {display:block}
 .library .page-row .page-title {flex:1;min-width:0;padding:0;text-align:left}
 .library .page-row .icon {width:24px}
 .library .empty-tree {padding-left:16px;color:var(--muted);font-size:13px}
 @media(hover:hover){.library .page-row:not(:hover,:focus-within,[data-current=true]) .icon {width:0;overflow:hidden}}
-@media(max-width:680px) {
+@media(width < 42.5em) {
   .tiptap [data-columns]{display:block}
   .tiptap [data-column]:not(:last-child)::after{display:none}
   .writer .commands button {min-height:40px}

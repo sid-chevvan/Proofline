@@ -18,6 +18,24 @@ export default function WritingTools({ editor, doc, setNotice }) {
   const [words, setWords] = useState(0);
   const [session, setSession] = useState(null); // { start, base, elapsed }
   const [panel, setPanel] = useState(null);
+  const panelTrigger = useRef(null);
+  const historyDialog = useRef(null);
+  useEffect(() => {
+    const el = historyDialog.current;
+    if (!el) return;
+    if (panel === 'history' && !el.open) {
+      el.showModal();
+      el.querySelector('.history-head button')?.focus();
+    } else if (panel !== 'history' && el.open) {
+      el.close();
+    }
+  }, [panel]);
+  useEffect(() => {
+    if (panel === 'history') { panelTrigger.current = document.activeElement; return undefined; }
+    if (panelTrigger.current?.isConnected) panelTrigger.current.focus({ preventScroll: true });
+    panelTrigger.current = null;
+    return undefined;
+  }, [panel]);
   const [snaps, setSnaps] = useState([]);
   const lastSnap = useRef({ at: 0, text: '' });
 
@@ -127,23 +145,24 @@ export default function WritingTools({ editor, doc, setNotice }) {
       {(goal > 0 || session) && (
         <div className="writing-chip" data-done={goal > 0 && words >= goal}>
           {goal > 0 && (
-            <button type="button" title="Change word goal" onClick={() => tool('goal')}>
+            <button type="button" data-tip="Change word goal" onClick={() => tool('goal')}>
               <Target /><span>{words.toLocaleString('en-US')} / {goal.toLocaleString('en-US')}</span>
-              <i style={{ '--pct': pct + '%' }} />
+              <i style={{ '--pct': pct }} />
             </button>
           )}
           {session && (
-            <button type="button" title="Stop the timer" onClick={() => tool('timer')}>
+            <button type="button" data-tip="Stop the timer" onClick={() => tool('timer')}>
               <Timer /><span>{clock(elapsed)}</span><small>+{Math.max(0, words - session.base)}</small>
             </button>
           )}
         </div>
       )}
       {zen && <div className="zen-hint">Press Esc to leave focus view</div>}
-      {panel === 'history' && (
-        <div className="problem-pop" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) setPanel(null); }}
-          onKeyDown={(e) => { if (e.key === 'Escape') setPanel(null); }}>
-          <div className="problem-card history-card" role="dialog" aria-modal="true" aria-label="Version history">
+      <dialog ref={historyDialog} className="problem-pop" aria-label="Version history"
+        onCancel={() => setPanel(null)}
+        onClick={(e) => { if (e.target === historyDialog.current) setPanel(null); }}>
+        {panel === 'history' && (
+          <div className="problem-card history-card">
             <div className="history-head"><h2>Version history</h2><button type="button" aria-label="Close" onClick={() => setPanel(null)} autoFocus><X /></button></div>
             {snaps.length ? (
               <ul className="history-list">
@@ -157,8 +176,8 @@ export default function WritingTools({ editor, doc, setNotice }) {
               </ul>
             ) : <p>No versions yet. They’re saved as you write.</p>}
           </div>
-        </div>
-      )}
+        )}
+      </dialog>
     </>
   );
 }

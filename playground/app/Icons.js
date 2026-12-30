@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef } from 'react';
+import { memo, useEffect, useLayoutEffect, useRef } from 'react';
 import { ArrowDownIcon } from '@heroicons-animated/react/arrow-down';
 import { ArrowLeftIcon } from '@heroicons-animated/react/arrow-left';
 import { ArrowRightIcon } from '@heroicons-animated/react/arrow-right';
@@ -159,3 +159,57 @@ export const Underline = animated(UnderlineIcon);
 export const Undo2 = animated(ArrowUturnLeftIcon);
 export const WholeWord = animated(LanguageIcon);
 export const X = animated(XMarkIcon);
+
+// Stroke morphs (icon-morphs): three rods on a 24 grid; each rod moves its
+// centre, angle and length on a critically damped spring (320 ms), so the
+// weight never thins mid-turn. Unused rods shrink to zero length.
+const RODS = {
+  menu:  [[12, 7, 14, 0], [12, 12, 14, 0], [12, 17, 14, 0]],
+  close: [[12, 12, 16, 45], [12, 12, 16, -45], [12, 12, 0, 0]],
+  plus:  [[12, 12, 14, 0], [12, 12, 14, 90], [12, 12, 0, 0]],
+  minus: [[12, 12, 14, 0], [12, 12, 0, 90], [12, 12, 0, 0]],
+  check: [[8.5, 12.5, 7, 45], [14.5, 10, 12, -45], [12, 12, 0, 0]],
+  send:  [[12, 12, 14, 0], [16.5, 9.5, 7.1, 45], [16.5, 14.5, 7.1, -45]],
+  arrowRight: [[12, 12, 14, 0], [16.5, 9, 6, 45], [16.5, 15, 6, -45]],
+  chevDown: [[9, 10, 7, 45], [15, 10, 7, -45], [12, 12, 0, 0]],
+  chevUp: [[9, 14, 7, -45], [15, 14, 7, 45], [12, 12, 0, 0]],
+};
+const rodEnds = ([x, y, len, deg]) => {
+  const a = (deg * Math.PI) / 180, dx = Math.cos(a) * len / 2, dy = Math.sin(a) * len / 2;
+  return [x - dx, y - dy, x + dx, y + dy];
+};
+const SPRING = (t) => 1 - (1 + 9.2 * t) * Math.exp(-9.2 * t);
+export function Morph({ state = 'menu', size = 18, className = '' }) {
+  const lines = useRef([]);
+  const prev = useRef(state);
+  useLayoutEffect(() => {
+    const from = RODS[prev.current] || RODS.menu, to = RODS[state] || RODS.menu;
+    prev.current = state;
+    const els = lines.current.filter(Boolean);
+    const draw = (f) => els.forEach((el, i) => {
+      const [fx, fy, fl, fa] = from[i], [tx, ty, tl, ta] = to[i];
+      let da = ta - fa; while (da > 90) da -= 180; while (da < -90) da += 180;
+      const [x1, y1, x2, y2] = rodEnds([fx + (tx - fx) * f, fy + (ty - fy) * f, fl + (tl - fl) * f, fa + da * f]);
+      el.setAttribute('x1', x1.toFixed(2)); el.setAttribute('y1', y1.toFixed(2));
+      el.setAttribute('x2', x2.toFixed(2)); el.setAttribute('y2', y2.toFixed(2));
+    });
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { draw(1); return; }
+    let raf; const t0 = performance.now();
+    const tick = (now) => {
+      const t = Math.min(1, (now - t0) / 320);
+      draw(SPRING(t));
+      if (t < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [state]);
+  return (
+    <svg className={'morph ' + className} width={size} height={size} viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true">
+      {(RODS[state] || RODS.menu).map((rod, i) => {
+        const [x1, y1, x2, y2] = rodEnds(rod);
+        return <line key={i} ref={(el) => { lines.current[i] = el; }} x1={x1} y1={y1} x2={x2} y2={y2} />;
+      })}
+    </svg>
+  );
+}
