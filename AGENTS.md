@@ -33,14 +33,21 @@
 ## Document maintenance (every turn)
 
 Two living documents, updated on **every turn** where anything changes, the user
-prompts a correction, or new information arrives:
+prompts a correction, or new information arrives. Their purpose is to survive
+context compaction: a fresh agent should be able to reconstruct how everything
+works, what was decided and why, and what to do next, from these files alone.
 
-- **`knowledge.md`** — how the system actually works: architecture, data provenance,
-  model recipes, gates, measured numbers, decisions. Agents read it before changing
-  behaviour and fix any part of it they find wrong, in the same change.
-- **This changelog** (below) — one dated entry per meaningful change: what changed,
-  why, and the measured result. Append; never rewrite history. If a claim here or in
-  `knowledge.md` is contradicted by evidence, correct it and note the correction.
+- **`knowledge.md`** — the durable memory: how the system actually works,
+  architecture, data provenance (real vs synthetic), model recipes, gates,
+  measured numbers *with provenance*, decisions log, pitfalls, gaps, future
+  plans. Agents read the relevant section before changing behaviour, learn from
+  each change, and write back distilled facts only — **no diaries, no duplicated
+  facts, no undated numbers, no speculation unmarked**. Prune superseded material
+  instead of appending competing versions; fix any inaccuracy in the same change.
+- **This changelog** (below) — one dated entry per meaningful change: what
+  changed, why, and the measured result. Append; never rewrite history. If a
+  claim here or in `knowledge.md` is contradicted by evidence, correct it and
+  note the correction.
 
 ## Changelog of changes
 
@@ -96,3 +103,9 @@ prompts a correction, or new information arrives:
   from editor matcher, “here's the thing” punctuation guard.
 - This `AGENTS.md` restructuring + `knowledge.md` initialization (deep swarm:
   font, scorers/data, MiniLM, editor behaviour maps).
+- Knowledge-doc contract clarified by owner: `knowledge.md` is compaction-proof
+  long-term memory (how everything works, decisions, pitfalls, gaps, future
+  plans), kept sparse and verified — one fact in one place, dated numbers,
+  prune superseded material, no session diaries. Maintenance rule above updated
+  to match; `knowledge.md` §9/§10 restructured into pitfalls/gaps + ranked
+  future plans.

@@ -4,13 +4,34 @@ Maintained by agents. **Update this file whenever code, models, or data change, 
 anything here that stops being true.** Numbers below are measured, not aspirational;
 re-measure before quoting them elsewhere. Companion: `AGENTS.md` (human rules + changelog).
 
-## How to use this document
+## Purpose and maintenance contract
 
-- New agent? Read this top to bottom, then `AGENTS.md`, then `DESIGN.md`/`README.md`.
-- Changing something? Find its section first; respect the gates listed there.
-- Found an inaccuracy here? Fix it in the same change, and note it in `AGENTS.md` changelog.
-- Every turn that changes behaviour, models, or data: update this file and the
-  `AGENTS.md` changelog before committing.
+This file is the project's long-term memory. It exists so knowledge survives context
+compaction and agent handovers: how the whole app works, what was tried and why it
+shipped or didn't, what the traps are, and what to do next. It is written for a fresh
+agent with zero context — stable section headings, concrete numbers, named commands.
+
+Anti-clutter rules (this doc must not become slop):
+
+- **One fact, one place.** If it is stated here, don't restate it in `DESIGN.md` prose
+  or comments; link to the section instead.
+- **Distill, don't diary.** Record decisions and durable facts, not session narratives.
+  The dated history lives in `AGENTS.md`'s changelog; this file keeps what is still true.
+- **Numbers carry provenance.** Every metric names its set, date, and how to recompute
+  it. Undated or unverifiable numbers get deleted, not kept.
+- **Prune on update.** When a fact is superseded, replace it — don't append a competing
+  version. When a section stops being load-bearing, shrink it.
+- **Verify before writing.** Claims come from gates/commands named in §5, not memory.
+  Mark anything unmeasured as a hypothesis.
+- **Fix contradictions immediately** and note the correction in the changelog.
+
+Update protocol, every turn that changes behaviour, models, or data:
+
+1. Read the relevant section before changing code.
+2. Make the change; run its gates (§5).
+3. Update this file (facts, decisions log, pitfalls/plans) and the `AGENTS.md`
+   changelog in the same commit. If nothing durable was learned, say so there
+   instead of inventing an entry.
 
 ## System overview
 
@@ -251,7 +272,9 @@ Backups for every shipped generation live in `.cache/` (`model-shipped-backup.js
 - `uv pip install` inside non-login WSL shells can miss `uv` on PATH — use login
   shells or absolute paths.
 
-## 9. Known limitations (do not rediscover these as bugs)
+## 9. Pitfalls & gaps (verified 2026-12-30)
+
+### Pitfalls — traps that look like bugs but are design, or easy to break
 
 - `fidelity.py` exits nonzero by design (99% teacher-agreement target never met by
   any shipped model; EcoGPT itself is excluded from that max). Compare rows.
@@ -259,9 +282,57 @@ Backups for every shipped generation live in `.cache/` (`model-shipped-backup.js
   containers whose focus is managed by inner controls; the suggestion panel's
   Tab-apply handler (intentional, non-modal); sync localStorage handlers as
   “pending buttons”; CodeMirror `outline:none` on the editor container (caret is
-  the indicator by design); `Blocks.js` internal `line.remove()`.
+  the indicator by design); `Blocks.js` internal `line.remove()`. Do not "fix"
+  these without reading the surrounding code first.
 - Editor matcher deliberately excludes literal-prone phrases the font keeps
   (`EDITOR_EXCLUDE` in `slop.mjs`); editor coverage is therefore slightly below
   font coverage on those phrases by design.
 - README benchmark prose (432-sentence aggregate) predates the per-set JSON
   reports; trust `eval/Proofline-*.json` + `eval/fidelity.json` for current numbers.
+- Teacher-agreement metrics (dev merit, fidelity rows) measure agreement with
+  DualDet, not truth. A true-label-trained model *should* dip there while rising
+  on origin AUC / RAID holdout. Judge ship decisions on true-label metrics.
+- RAID generators are GPT-4-era and older; RAID numbers are a generalization
+  floor for modern generators (GPT-4o/Claude-class), not a ceiling.
+
+### Gaps — known weaknesses, in rough priority order
+
+- **Rank scorer augmentation quality.** Shipped rank relies on Modal-generated
+  paraphrases of unknown quality; local regenerations (filtered or not) scored
+  worse on reserve. No high-quality paraphrase source has been integrated yet.
+- **ss01 OOD behaviour on adversarial text** (homoglyphs, misspellings, synonym
+  attacks in RAID are unevaluated — eval used `attack="none"` only).
+- **Editor literal-use false positives** remain for metaphor-capable phrases
+  (e.g. “a double-edged sword” as an actual sword, “more than just a hammer”):
+  the matcher is context-free by design; the font's GSUB guards are stricter.
+- **Font CUES case/coverage edges**: a few final-set targets still miss in font
+  position (e.g. sentence-initial “Read that again” is excluded editor-side for
+  precision; font handling is separate — check `build.py` CUES guards before
+  touching).
+- **Neural capacity**: L6 (22M) with a hardcoded 6-layer export graph; no L12 or
+  larger-backbone candidate has been tried. Bundle is 46MB; L12 int8 ≈ +15MB.
+- **Selection reuse**: ss01 sweeps and neural checkpoints were selected on the
+  same dev split repeatedly — gains at the margin (<0.5pt) should be treated as
+  noise unless confirmed on RAID holdout or reserve.
+
+## 10. Future plans (ranked by expected value)
+
+1. **RAID adversarial slice** — score shipped models on RAID `attack != "none"`
+   rows (paraphrase/synonym/misspelling attacks). Cheap, no training; tells us
+   whether robustness training is worth it. Use the same holdout discipline.
+2. **Rank augment from real paraphrase corpora** (PAWS/MRPC or RAID paraphrase
+   attacks with true machine labels) instead of generated rewrites; gate on
+   pooled + reserve exactly as before. This attacks the one synthetic-data flaw
+   already measured (25% cliché contamination in rewrites).
+3. **MiniLM-L12 candidate** — same labels (teacher + RAID), export graph
+   generalized `range(6)`→`range(12)`; ship only if dev int8 ≥0.8668-class and
+   RAID holdout beats 0.9638/0.7120. Watch bundle size.
+4. **M4GT-Bench external check** (GPT-4o generations; dataset via Google Drive —
+   programmatic access is the annoying part) as a second never-tuned benchmark,
+   to confirm RAID gains aren't generator-era-specific.
+5. **ss01 round 2 with RAID attack rows as training data** (true labels) if (1)
+   shows a robustness hole; keep the same no-holdout-training rule.
+
+Not planned: refreshing teacher labels (DualDet ceiling is understood and true-label
+training now dominates it), larger phrase-template expansions without a measured
+miss class (extra set is at 93/100; remaining misses are partials/coverage edges).
