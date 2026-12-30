@@ -1,6 +1,6 @@
 // Loading state for the on-device engines (cliché matcher + spelling dictionary).
 // The footer shows "Engine downloading — NN%" with a bar until both are ready.
-const SIZES = { slop: 601179, spelling: 554848 };
+const SIZES = { slop: 601424, spelling: 554848 };
 const parts = { slop: 0, spelling: 0 };
 const failed = { slop: false, spelling: false };
 

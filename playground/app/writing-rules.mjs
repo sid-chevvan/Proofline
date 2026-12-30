@@ -529,7 +529,7 @@ function prune(issues) {
 
 // Plain rewrites for common clichés. '' means the phrase is filler: cut it.
 // Phrases not listed keep the generic cut suggestion.
-const SLOP_REPLACEMENTS = {
+export const SLOP_REPLACEMENTS = {
   'let that sink in': 'consider that',
   'let that sink in for a moment': 'consider that',
   'let that sink in for a second': 'consider that',
@@ -614,7 +614,7 @@ const SLOP_REPLACEMENTS = {
 
 // General transforms for phrase families not in either dictionary yet, so
 // newly added clichés still get a tone-preserving rewrite.
-function patternReplacement(phrase) {
+export function patternReplacement(phrase) {
   const announced = phrase.replace(/\b(excited|thrilled|delighted) to announce$/i, 'announcing');
   if (announced !== phrase) return announced;
   if (/^let's (dive|delve) into$/i.test(phrase)) return "let's look at";
@@ -659,6 +659,39 @@ function patternReplacement(phrase) {
   if (/^tag someone who needs to hear this today$/i.test(phrase)) return 'share this with someone';
   if (/^what's your biggest takeaway from this post$/i.test(phrase)) return 'what did you learn from this post';
   if (/^what if the secret to success isn't$/i.test(phrase)) return "what if success isn't";
+  // Last audit-confirmed fallbacks (2026-12-30): truncated template fragments,
+  // each replacement shaped to stay grammatical before the following text.
+  m = phrase.match(/^in the realm of (.+)$/i);
+  if (m) return `in ${m[1]}`;
+  if (/^in the (?:fast-paced )?realm of$/i.test(phrase)) return 'in';
+  m = phrase.match(/^i am reaching out to extend (my (?:sincere|heartfelt)|a warm)$/i);
+  if (m) return `i am reaching out with ${m[1]}`;
+  if (/^i['’]m reaching out to extend$/i.test(phrase)) return "i'm writing to share";
+  if (/^here['’]s what didn['’]t$/i.test(phrase)) return '';
+  if (/^here['’]s what i discovered$/i.test(phrase)) return "here's what i found";
+  if (/^by the end of this comprehensive guide$/i.test(phrase)) return 'by the end of this guide';
+  if (/^by the end of this post, you['’]ll be (?:well-)?equipped(?: with the knowledge)?$/i.test(phrase)) return "by the end of this post, you'll know the basics";
+  if (/^by the end of this post, you['’]ll have a solid understanding$/i.test(phrase)) return "by the end of this post, you'll understand the topic";
+  if (/^couldn['’]t agree more, especially when it comes to$/i.test(phrase)) return 'agree completely, especially on';
+  if (/^here['’]s how you can start implementing this today$/i.test(phrase)) return "here's how to start";
+  if (/^here['’]s how you can turn this into a competitive advantage$/i.test(phrase)) return "here's how to gain an advantage";
+  if (/^hit the link in bio to discover how$/i.test(phrase)) return 'see the link in bio to learn how';
+  if (/^if this resonated with you, i['’]d love to hear$/i.test(phrase)) return 'if this helped you, tell me';
+  if (/^in conclusion, understanding the$/i.test(phrase)) return 'in conclusion, considering the';
+  m = phrase.match(/^(in this (?:article|blog post)), we will (?:delve into|dive deep into|embark on a journey|take a deep dive into|explore the intricacies of|uncover the secrets)$/i);
+  if (m) return `${m[1]}, we will look at`;
+  if (/^please don['’]t hesitate to reach out should you$/i.test(phrase)) return 'please reach out if you';
+  m = phrase.match(/^ready to elevate your (.+)$/i);
+  if (m) return `ready to improve your ${m[1]}`;
+  if (/^remember, it['’]s not just about$/i.test(phrase)) return "remember, it's about more than";
+  if (/^share your insights in the comments and let['’]s$/i.test(phrase)) return "share your thoughts in the comments and let's";
+  if (/^the future is here, and it['’]s powered by$/i.test(phrase)) return "it's here, powered by";
+  if (/^the question isn['’]t if, but when and how$/i.test(phrase)) return 'the question is when and how';
+  if (/^turn clicks into customers and customers into$/i.test(phrase)) return 'turn visitors into customers, customers into';
+  if (/^what['’]s one lesson you['’]ve learned on your journey$/i.test(phrase)) return "what's one lesson you've learned";
+  if (/^you don['’]t need more motivation, you need$/i.test(phrase)) return 'you need';
+  if (/^as an ai language$/i.test(phrase)) return 'as a language';
+  if (/^is there anything else i$/i.test(phrase)) return 'is there anything else';
   return undefined;
 }
 

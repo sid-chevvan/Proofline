@@ -168,6 +168,8 @@ test('clichés carry plain replacements or a cut suggestion', () => {
   assert.deepEqual(today?.replacements, ['Today, in the digital world']);
   const article = findIssues("In this blog post, we'll embark on a journey into the topic of bees.", slop).find((i) => i.kind === 'slop');
   assert.deepEqual(article?.replacements, ["In this blog post, we'll look at"]);
+  const anythingElse = findIssues('Is there anything else I can help with today?', slop).find((i) => i.kind === 'slop');
+  assert.deepEqual(anythingElse?.replacements, ['Is there anything else']);
   assert.ok(slop.has('This wouldn’t have been possible without you.'));
   // Generated replacement map fills phrases the hand dictionary does not cover.
   const withGenerated = buildMatcher(lines, { 'move the needle': 'change anything' });

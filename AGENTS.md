@@ -187,3 +187,14 @@ works, what was decided and why, and what to do next, from these files alone.
   3.2/1000w. Fixed two human-text false positives found by the test:
   Pronoun-I matching “i.e.”, and Disguised-characters matching wholly
   non-Latin words (Russian names). Regression tests added; suite 20/20.
+
+### 2026-12-30 — Deterministic 8,700/8,700 replacement-coverage audit
+
+- `.cache/audit_coverage.mjs` now audits every matcher phrase through the
+  exact lookup chain (hand dict → generated map → `patternReplacement` →
+  generic cut); `SLOP_REPLACEMENTS` and `patternReplacement` are exported
+  from `writing-rules.mjs` for this audit (no behaviour change).
+- Generation round 5 (+3) plus truncation-aware pattern branches for the
+  remaining template fragments closed the last 33 generic-cut fallbacks:
+  **8,700/8,700 covered (100.00%)** — hand 72+6 cut, generated 8,497,
+  patterns 101+24 cut, none 0. Tests 20/20.
