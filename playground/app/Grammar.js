@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { findIssues } from './writing-rules.mjs';
+import { sentenceRange } from './rewrite.mjs';
 import { loadSlop } from './slop.mjs';
 import { paintInk, rangeFor } from './ink';
 import { Lightbulb, Sparkles, X } from './Icons';
@@ -54,6 +55,8 @@ export default function Grammar({ editor, enabled, edit, notice }) {
   const [count, setCount] = useState(0);
   const [menu, setMenu] = useState(null);
   const [preview, setPreview] = useState(null);
+  const [readyRewrites, setReadyRewrites] = useState(() => new Map());
+  const flaggedSentences = useRef(new Set());
   const hoverKey = useRef(null);
   const issues = useRef([]);
   const ignored = useRef(new Set());
@@ -187,6 +190,19 @@ export default function Grammar({ editor, enabled, edit, notice }) {
         }
       }
       issues.current = list;
+      // Flagged slop sentences pre-generate in the background once the
+      // rewrite model is loaded (Rewrite queues silently until then and
+      // never auto-downloads). Dispatched once per unique sentence.
+      for (const issue of list) {
+        if (issue.kind !== 'slop') continue;
+        const range = sentenceRange(editor.state.doc, issue.from);
+        if (!range) continue;
+        const sentence = editor.state.doc.textBetween(range.from, range.to, ' ').trim();
+        if (sentence.length < 3 || flaggedSentences.current.has(sentence)) continue;
+        if (flaggedSentences.current.size > 100) flaggedSentences.current.clear();
+        flaggedSentences.current.add(sentence);
+        document.dispatchEvent(new CustomEvent('slop-pregenerate', { detail: { text: sentence } }));
+      }
       paint(list);
       setCount(list.length);
       if (pendingAuto.current) {
@@ -385,8 +401,20 @@ export default function Grammar({ editor, enabled, edit, notice }) {
       } catch { clearHover(); }
     };
 
+    const rewriteReady = (event) => {
+      const { text, rewrite } = event.detail || {};
+      if (!text || !rewrite) return;
+      setReadyRewrites((prev) => {
+        if (prev.get(text) === rewrite) return prev;
+        const next = new Map(prev);
+        next.set(text, rewrite);
+        return next;
+      });
+    };
+
     editor.on('transaction', transaction);
     document.addEventListener('keydown', keys, true);
+    document.addEventListener('slop-rewrite-ready', rewriteReady);
     document.addEventListener('pointerdown', outside);
     document.addEventListener('review-writing', reviewNext);
     document.addEventListener('fix-writing', applyAll);
@@ -406,6 +434,7 @@ export default function Grammar({ editor, enabled, edit, notice }) {
       cancelAnimationFrame(scrollFrame);
       editor.off('transaction', transaction);
       document.removeEventListener('keydown', keys, true);
+      document.removeEventListener('slop-rewrite-ready', rewriteReady);
       document.removeEventListener('pointerdown', outside);
       document.removeEventListener('review-writing', reviewNext);
       document.removeEventListener('fix-writing', applyAll);
@@ -435,6 +464,15 @@ export default function Grammar({ editor, enabled, edit, notice }) {
   }, [menu]);
 
   const grammar = issues.current.filter((i) => i.kind === 'grammar').length;
+  const menuRewrite = (() => {
+    if (!menu || menu.issue.kind !== 'slop' || !editor) return null;
+    try {
+      const range = sentenceRange(editor.state.doc, menu.issue.from);
+      if (!range) return null;
+      const sentence = editor.state.doc.textBetween(range.from, range.to, ' ').trim();
+      return readyRewrites.get(sentence) || null;
+    } catch { return null; }
+  })();
 
   return (
     <>
@@ -479,6 +517,11 @@ export default function Grammar({ editor, enabled, edit, notice }) {
               </button>
             )}
             <button type="button" onClick={() => ignoreIssue.current?.(menu.issue)}>Ignore</button>
+            {menuRewrite && (
+              <button type="button" onClick={() => document.dispatchEvent(new CustomEvent('slop-rewrite', { detail: { sentence: true, from: menu.issue.from } }))}>
+                Rewrite ready: “{menuRewrite.length > 42 ? `${menuRewrite.slice(0, 42)}…` : menuRewrite}”
+              </button>
+            )}
           </div>
           {(menu.issue.replacements[0] || menu.issue.remove) && (
             <p className="writing-tab"><kbd>Tab</kbd> {menu.issue.replacements[0] ? 'to apply' : 'to remove'}</p>

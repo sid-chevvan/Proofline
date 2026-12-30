@@ -37,6 +37,33 @@ const common = {
   independant:'independent', maintainance:'maintenance', calender:'calendar', wich:'which', whihc:'which',
   waht:'what', hte:'the', jsut:'just', realy:'really', probly:'probably', diffrent:'different', intresting:'interesting',
 };
+// The bundled dictionary is en-US: British spellings (colour, organisation,
+// amongst…) are missing and get flagged with nonsense suggestions. Accept a
+// word when a British→US variant, or a known extra word, is correct.
+const EXTRA = new Set([
+  'amongst', 'amidst', 'whilst', 'grey', 'learnt', 'spelt', 'dreamt', 'pyjamas', 'pyjama',
+  'aluminium', 'aeroplane', 'cheque', 'cheques', 'kerb', 'kerbs', 'storey', 'storeys',
+  'mould', 'moulds', 'moulded', 'moulding', 'plough', 'ploughs', 'ploughed', 'ploughing',
+  'draught', 'draughts', 'manoeuvre', 'manoeuvres', 'manoeuvred', 'manoeuvring',
+  'ageing', 'queueing', 'mum', 'mums',
+]);
+function correct(spell, word) {
+  const w = word.replaceAll('’', "'");
+  if (spell.correct(w)) return true;
+  const lower = w.toLowerCase();
+  if (EXTRA.has(lower)) return true;
+  const variants = [
+    lower.replace(/our/g, 'or'),
+    lower.replace(/isations/g, 'izations').replace(/isation/g, 'ization'),
+    lower.replace(/ise/g, 'ize'),
+    lower.replace(/yse/g, 'yze'),
+    lower.replace(/ae/g, 'e'),
+    lower.replace(/oe/g, 'e'),
+    lower.replace(/re$/, 'er'),
+    lower.replace(/logue$/, 'log'),
+  ];
+  return variants.some((v) => v !== lower && spell.correct(v));
+}
 const letters = "abcdefghijklmnopqrstuvwxyz'";
 // Every string one edit away (delete, swap, replace, insert), checked against the dictionary.
 function near(word, spell) {
@@ -65,6 +92,11 @@ function best(spell, word) {
   const plain = word.replaceAll('’', "'");
   const known = Object.hasOwn(common, lower) ? [common[lower]] : [];
   const pool = new Set([...known, ...near(plain, spell), ...spell.suggest(plain)]);
+  // Trailing-stem candidates ("amongst" -> "among") outrank distant words.
+  for (let k = 1; k <= 3 && plain.length > k; k++) {
+    const stem = plain.slice(0, -k);
+    if (spell.correct(stem)) pool.add(stem);
+  }
   const key = plain.toLowerCase();
   const scored = [...pool].map((s) => {
     const t = s.toLowerCase();
@@ -84,7 +116,7 @@ self.onmessage = async ({data}) => {
     const spell = await dictionary;
     const {words, word, fix, id} = data;
     if (words) {
-      const errors = words.filter((w) => !spell.correct(w.replaceAll('’',"'")));
+      const errors = words.filter((w) => !correct(spell, w));
       self.postMessage({errors, id});
     } else if (fix) {
       self.postMessage({fixes: Object.fromEntries(fix.map((w) => [w, best(spell, w)[0] || null])), id});

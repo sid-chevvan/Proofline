@@ -258,6 +258,14 @@ never presented as a response, and the earlier “Kept as-is” disabled-button
 state is gone. Also fixed in the same browser pass: primary-button labels
 rendered ink-on-ink in light themes (higher-specificity rules at the end of
 `writing.css`). Verified in Chrome: AFTER reads “Teams must adapt quickly.”
+Background pre-generation (2026-12-30): Grammar scans dispatch
+`slop-pregenerate` once per unique flagged (slop) sentence; Rewrite queues
+them and, only once the model is already loaded (never auto-downloads),
+generates up to 2 at a time in the background, caches per mode+sentence, and
+fires `slop-rewrite-ready`. The Grammar card then shows a “Rewrite ready:
+<preview>” option that opens the panel instantly from cache. Foreground
+results also populate the cache. Verified in Chrome via
+`.cache/shot_pregen.py`.
 Panel presentation (2026-12-30, owner request): the result is a single
 inline redline — deletions struck through in red, insertions highlighted in
 place (`Diff` in `Rewrite.js` renders all `diffWords` parts incl. `del`;
@@ -302,6 +310,17 @@ Engine loading (`engine.mjs`): byte-weighted progress across slop model
 worker with progress messages). Footer shows spinner + “Engine downloading — NN%”
 + bar while loading, “Engine unavailable — reload to retry” on failure, nothing
 when ready (hidden in TeX mode). Font underlines work immediately regardless.
+
+Spelling dictionary is en-US only (`dictionary-en`), which lacks British
+forms — “amongst” was flagged with the nonsense suggestion “monist”
+(2026-12-30). `spelling.worker.js` now accepts a word if a British→US variant
+(our→or, ise→ize, isation→ization, yse→yze, ae/oe→e, trailing re→er,
+logue→log) or a small EXTRA set (amongst, amidst, whilst, grey, learnt,
+spelt, dreamt, pyjamas, aluminium, aeroplane, cheque, kerb, storey, mould,
+plough, draught, manoeuvre, ageing, queueing, mum…) is correct, and the
+suggestion pool includes trailing-stem candidates (“amongst”→“among”) so
+distant words no longer win by default. Verified in Chrome: “amongst /
+colour / grey” unflagged, no “monist” chip.
 
 ## 5. Evaluation gates — what to run, what “pass” means
 

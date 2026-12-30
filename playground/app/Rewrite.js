@@ -42,10 +42,16 @@ export default function Rewrite({ editor, notice }) {
   const modeRef = useRef('rewrite');
   const slop = useRef(null);
   const ready = useRef(false);
+  const cache = useRef(new Map()); // `${mode}\n${sentence}` -> choice | null (failed)
+  const bgPending = useRef(new Map()); // worker id -> {text, mode}
+  const bgId = useRef(1000000); // separate ID space: never invalidate foreground requests
+  const bgQueue = useRef([]);
+  const bgQueued = useRef(new Set());
   const panel = useRef(null);
   const ink = useRef(null);
   const flashTimer = useRef(null);
   const startRef = useRef(null);
+  const pregenerateRef = useRef(null);
   const closeRef = useRef(null);
   const openRef = useRef(false);
 
@@ -73,6 +79,21 @@ export default function Rewrite({ editor, notice }) {
     if (message.type === 'ready') {
       ready.current = true;
       setPhase((current) => (current === 'loading' ? 'writing' : current));
+      pumpBg();
+      return;
+    }
+    if (bgPending.current.has(message.id)) {
+      const job = bgPending.current.get(message.id);
+      bgPending.current.delete(message.id);
+      const choice = message.type === 'result' ? chooseRewrite(job.text, message.text, job.mode) : null;
+      cache.current.set(`${job.mode}\n${job.text}`, choice
+        ? { text: choice.text, warnings: choice.warnings, hits: choice.hits } : null);
+      if (choice) {
+        document.dispatchEvent(new CustomEvent('slop-rewrite-ready', {
+          detail: { text: job.text, mode: job.mode, rewrite: choice.text },
+        }));
+      }
+      pumpBg();
       return;
     }
     if (message.id !== request.current) return;
@@ -89,6 +110,8 @@ export default function Rewrite({ editor, notice }) {
         setPhase('error');
         return;
       }
+      cache.current.set(`${modeRef.current}\n${originalRef.current}`,
+        { text: choice.text, warnings: choice.warnings, hits: choice.hits });
       setRewrite(choice.text);
       setWarnings(choice.warnings);
       setHits(choice.hits);
@@ -109,6 +132,30 @@ export default function Rewrite({ editor, notice }) {
       worker.current = next;
     }
     return worker.current;
+  }
+
+  // Background pre-generation for flagged sentences. Only runs once the
+  // model is already loaded (never auto-downloads); at most 2 in flight.
+  function pumpBg() {
+    if (!ready.current) return;
+    while (bgPending.current.size < 2 && bgQueue.current.length) {
+      const text = bgQueue.current.shift();
+      bgQueued.current.delete(text);
+      const id = ++bgId.current;
+      bgPending.current.set(id, { text, mode: 'rewrite' });
+      ensureWorker().postMessage({ type: 'rewrite', id, text, mode: 'rewrite', sample: false });
+    }
+  }
+
+  function pregenerate(text) {
+    const sentence = String(text || '').trim();
+    if (sentence.length < 3 || sentence.length > 900) return;
+    const key = `rewrite\n${sentence}`;
+    if (cache.current.has(key) || bgQueued.current.has(sentence)) return;
+    if ([...bgPending.current.values()].some((job) => job.text === sentence)) return;
+    bgQueue.current.push(sentence);
+    bgQueued.current.add(sentence);
+    pumpBg();
   }
 
   function requestRewrite(text, nextMode, sample) {
@@ -175,6 +222,15 @@ export default function Rewrite({ editor, notice }) {
     setOpen(true);
     openRef.current = true;
     place(from);
+    const cached = cache.current.get(`${nextMode}\n${text}`);
+    if (cached) {
+      setRewrite(cached.text);
+      setWarnings(cached.warnings);
+      setHits(cached.hits);
+      setError('');
+      setPhase('ready');
+      return;
+    }
     requestRewrite(text, nextMode, false);
   }
 
@@ -225,6 +281,7 @@ export default function Rewrite({ editor, notice }) {
   }
 
   startRef.current = start;
+  pregenerateRef.current = pregenerate;
   closeRef.current = close;
 
   useEffect(() => {
@@ -238,11 +295,14 @@ export default function Rewrite({ editor, notice }) {
       }
     };
     const openEvent = (event) => startRef.current?.(event.detail || {});
+    const flagEvent = (event) => pregenerateRef.current?.(event.detail?.text);
     document.addEventListener('keydown', key, true);
     document.addEventListener('slop-rewrite', openEvent);
+    document.addEventListener('slop-pregenerate', flagEvent);
     return () => {
       document.removeEventListener('keydown', key, true);
       document.removeEventListener('slop-rewrite', openEvent);
+      document.removeEventListener('slop-pregenerate', flagEvent);
     };
   }, []);
 

@@ -263,3 +263,26 @@ works, what was decided and why, and what to do next, from these files alone.
   caret only (no after-caret leakage), and borrows the preceding sentences'
   tail as context when the current sentence is still short. Verified in
   Chrome: “…sit on the ” ghosts “diagonal” from the earlier sentence.
+
+### 2026-12-30 — Background pre-generation for flagged sentences
+
+- Once the rewrite model is loaded, flagged slop sentences pre-generate in
+  the background (max 2 at a time, queued, never auto-downloading). The
+  suggestion card then shows a “Rewrite ready: …” option that opens the
+  panel instantly from cache.
+
+### 2026-12-30 — Spelling: British forms accepted (amongst ≠ monist)
+
+- The bundled dictionary is en-US only, so valid British words (amongst,
+  colour, grey, organisation…) were flagged, with nonsense suggestions
+  (“monist” for “amongst”). The spelling worker now accepts British→US
+  variants and a small extra word list, and suggestion ranking includes
+  trailing-stem candidates. Verified in Chrome on the reported sentence.
+
+### 2026-12-30 — Background pre-generation for flagged sentences
+
+- Once the rewrite model is loaded, flagged slop sentences pre-generate in
+  the background (queued, max 2 in flight, never auto-downloading). The
+  suggestion card then shows a “Rewrite ready: …” option that opens the
+  panel instantly from cache. (Background jobs use a separate request-ID
+  space so they can never invalidate a foreground request.)
