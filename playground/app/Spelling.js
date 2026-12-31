@@ -63,7 +63,7 @@ function rangeFor(view, {from,to}) {
   return range;
 }
 
-export default function Spelling({ editor, enabled, edit, notice }) {
+export default function Spelling({ editor, enabled, edit, notice, docId }) {
   const next = useRef(null);
   const [count, setCount] = useState(0);
   const [menu, setMenu] = useState(null);
@@ -84,6 +84,19 @@ export default function Spelling({ editor, enabled, edit, notice }) {
     let timer, frame, revision = 0, request = 0, matches = [], current, suggestion, all, pendingNext = false, tabAccept = false;
     let autoFixed = []; // auto-applied spelling fixes: {from,to,original,replacement} (grey, Tab reverts)
     let lastTyped = false;
+    try {
+      const saved = JSON.parse(localStorage.getItem(`slop.autoundo.s.${docId}`) || '[]');
+      autoFixed = (Array.isArray(saved) ? saved : []).filter(
+        (e) => e && e.to > e.from && editor.state.doc.textBetween(e.from, e.to) === e.replacement);
+    } catch { autoFixed = []; }
+    let persistTimerS;
+    const persistAuto = () => {
+      if (!docId) return;
+      clearTimeout(persistTimerS);
+      persistTimerS = setTimeout(() => {
+        try { localStorage.setItem(`slop.autoundo.s.${docId}`, JSON.stringify(autoFixed)); } catch {}
+      }, 300);
+    };
     const worker = new Worker(new URL('./spelling.worker.js', import.meta.url));
     const { view } = editor;
     const dom = view.dom;
@@ -159,6 +172,7 @@ export default function Spelling({ editor, enabled, edit, notice }) {
         if (editor.state.doc.textBetween(m.from, m.to) !== m.word) return;
         view.dispatch(editor.state.tr.insertText(fix, m.from, m.to).setMeta('spellAutoUndo', true));
         autoFixed.push({ from: m.from, to: m.from + fix.length, original: m.word, replacement: fix });
+        persistAuto();
         flash([{ from: m.from, to: m.from + fix.length }]);
         paint();
       };
@@ -210,6 +224,7 @@ export default function Spelling({ editor, enabled, edit, notice }) {
         autoFixed = autoFixed
           .map((e) => ({ ...e, from: transaction.mapping.map(e.from, 1), to: transaction.mapping.map(e.to, -1) }))
           .filter((e) => e.to > e.from && editor.state.doc.textBetween(e.from, e.to) === e.replacement);
+        persistAuto();
       }
       lastTyped = !transaction.getMeta('spellAutoUndo') &&
         transaction.steps.some((s) => s.slice && s.slice.content.size > 0 && s.slice.content.size <= 24);
@@ -359,6 +374,7 @@ export default function Spelling({ editor, enabled, edit, notice }) {
         const hit = editor.state.selection.empty && autoFixed.find((x) => x.from <= caretPos && caretPos <= x.to);
         if (hit) {
           autoFixed = autoFixed.filter((x) => x !== hit);
+          persistAuto();
           view.dispatch(view.state.tr.insertText(hit.original, hit.from, hit.to).setMeta('spellAutoUndo', true));
           e.preventDefault();
           e.stopImmediatePropagation();
@@ -404,6 +420,7 @@ export default function Spelling({ editor, enabled, edit, notice }) {
     scan();
     return () => {
       clearTimeout(timer);
+      clearTimeout(persistTimerS);
       cancelAnimationFrame(frame);
       clearTimeout(fadeTimer);
       worker.terminate();

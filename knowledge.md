@@ -398,9 +398,16 @@ already signals the moment of the fix), positions are mapped through later edits
 dropped when the text is edited away, and Tab with the caret inside a grey
 span reverts that one fix (shadowed from re-firing by a transaction meta
 guard). Sentence-phrasing suggestions (slop, passive, long sentence) are
-never auto-applied. Verified in Chrome: typing "I cant go to the the airport
-tomarrow morning." yields "I can't go to the airport tomorrow morning." with
-3 grey marks; Tab in "tomorrow" restores "tomarrow". Swarm spelling/grammar pass (2026-12-30): British `-ll-` forms (travelled,
+never auto-applied. Verified in Chrome: typing “I cant go to the the airport
+tomarrow morning.” yields “I can't go to the airport tomorrow morning.” with
+3 grey marks; Tab in “tomorrow” restores “tomarrow”.
+Reload persistence (verified): drafts restore from localStorage and both
+scans re-run on load (grammar via loadSlop→scan, spelling via mount scan),
+so slop/style/misspelling flags reappear untouched; autocorrect history is
+persisted per draft (`slop.autoundo.g.<docId>` / `.s.<docId>`, validated
+against current doc text on load, positions mapped through edits), so grey
+marks and Tab-undo also survive refresh — highlight counts identical
+before/after reload in `.cache/shot_reload_flags.py`. Swarm spelling/grammar pass (2026-12-30): British `-ll-` forms (travelled,
 cancelling, enrolment, fulfil…) now accepted via consonant-dedup variants
 (plus defence/licence/sceptical/whisky/leant/spilt… in EXTRA and ce↔se,
 scept→skept transforms); double contractions (couldn't've) accepted via

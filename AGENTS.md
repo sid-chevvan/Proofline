@@ -356,3 +356,11 @@ works, what was decided and why, and what to do next, from these files alone.
   underline; Tab with the caret inside a grey span reverts just that fix.
   Mid-word application is explicitly gated out (it corrupted words in the
   first version). Verified in Chrome end to end.
+
+### 2026-12-31 — Flags and autocorrect grey marks survive reload
+
+- On page load both scans re-run over the restored draft, so slop/style/
+  misspelling flags reappear without typing. Autocorrect history is now
+  persisted per draft (validated against the restored text), so grey
+  underlines and Tab-undo also survive a refresh. Verified in Chrome:
+  highlight counts identical before/after reload.

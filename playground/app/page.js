@@ -913,8 +913,8 @@ function Writer({ doc, docs, edit, open, createChild, files, openDisk, remove, r
         <span>{noticeText || disk.name || (doc.saved && !files.home ? 'Local draft' : '')}</span>
         {noticeText && noticeN > 1 && <b className="notice-count" aria-label={`repeated ${noticeN} times`}>×{noticeN}</b>}
         {noticeText && <button type="button" className="notice-dismiss" aria-label="Dismiss notification" data-sound="pop" onClick={clearNotice}><X size={12} /></button>}
-      </span>      {!doc.tex && <Spelling editor={editor} enabled={doc.spell !== false} edit={edit} notice={setNotice} />}
-      {!doc.tex && editor && <Grammar editor={editor} enabled={doc.proof !== false} edit={edit} notice={setNotice} />}
+      </span>      {!doc.tex && <Spelling editor={editor} docId={doc.id} enabled={doc.spell !== false} edit={edit} notice={setNotice} />}
+      {!doc.tex && editor && <Grammar editor={editor} docId={doc.id} enabled={doc.proof !== false} edit={edit} notice={setNotice} />}
       {!doc.tex && editor && <Rewrite editor={editor} notice={setNotice} />}
     </footer>
   );

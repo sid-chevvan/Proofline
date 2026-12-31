@@ -51,7 +51,7 @@ function blocks(doc) {
   return found;
 }
 
-export default function Grammar({ editor, enabled, edit, notice }) {
+export default function Grammar({ editor, enabled, edit, notice, docId }) {
   const [count, setCount] = useState(0);
   const [menu, setMenu] = useState(null);
   const [preview, setPreview] = useState(null);
@@ -61,6 +61,14 @@ export default function Grammar({ editor, enabled, edit, notice }) {
   const issues = useRef([]);
   const ignored = useRef(new Set());
   const autoUndo = useRef([]); // auto-applied grammar fixes: {from,to,original,replacement} (grey underline, Tab reverts)
+  const persistTimer = useRef(null);
+  const persistAuto = () => {
+    if (!docId) return;
+    clearTimeout(persistTimer.current);
+    persistTimer.current = setTimeout(() => {
+      try { localStorage.setItem(`slop.autoundo.g.${docId}`, JSON.stringify(autoUndo.current)); } catch {}
+    }, 300);
+  };
   const slop = useRef(null);
   const panel = useRef(null);
   const openKey = useRef(null);
@@ -97,6 +105,11 @@ export default function Grammar({ editor, enabled, edit, notice }) {
     });
 
     const view = editor.view;
+    try {
+      const saved = JSON.parse(localStorage.getItem(`slop.autoundo.g.${docId}`) || '[]');
+      autoUndo.current = (Array.isArray(saved) ? saved : []).filter(
+        (e) => e && e.to > e.from && editor.state.doc.textBetween(e.from, e.to) === e.replacement);
+    } catch { autoUndo.current = []; }
     const paper = paperFor(editor);
     let timer;
     let frame;
@@ -181,6 +194,7 @@ export default function Grammar({ editor, enabled, edit, notice }) {
       dropFlash();
       view.dispatch(view.state.tr.insertText(value, issue.from, issue.to).setMeta('grammarAuto', true));
       autoUndo.current.push({ from: issue.from, to: issue.from + value.length, original: issue.text, replacement: value });
+      persistAuto();
       glow([{ from: issue.from, to: issue.from + value.length }]);
       return true;
     }
@@ -358,6 +372,7 @@ export default function Grammar({ editor, enabled, edit, notice }) {
       dropFlash();
       view.dispatch(view.state.tr.insertText(value, docFrom, docTo).setMeta('grammarAuto', true));
       autoUndo.current.push({ from: docFrom, to: docFrom + value.length, original: issue.text, replacement: value });
+      persistAuto();
       glow([{ from: docFrom, to: docFrom + value.length }]);
     }
     const transaction = ({ transaction }) => {
@@ -366,6 +381,7 @@ export default function Grammar({ editor, enabled, edit, notice }) {
           autoUndo.current = autoUndo.current
             .map((e) => ({ ...e, from: transaction.mapping.map(e.from, 1), to: transaction.mapping.map(e.to, -1) }))
             .filter((e) => e.to > e.from && editor.state.doc.textBetween(e.from, e.to) === e.replacement);
+          persistAuto();
         }
         hide();
         clear();
@@ -409,6 +425,7 @@ export default function Grammar({ editor, enabled, edit, notice }) {
         const hit = empty && autoUndo.current.find((e) => e.from <= caret && caret <= e.to);
         if (hit) {
           autoUndo.current = autoUndo.current.filter((e) => e !== hit);
+          persistAuto();
           view.dispatch(view.state.tr.insertText(hit.original, hit.from, hit.to).setMeta('grammarAutoUndo', true));
           event.preventDefault();
           event.stopImmediatePropagation();
@@ -498,6 +515,7 @@ export default function Grammar({ editor, enabled, edit, notice }) {
     return () => {
       alive = false;
       clearTimeout(timer);
+      clearTimeout(persistTimer.current);
       clearTimeout(flashTimer.current);
       cancelAnimationFrame(frame);
       cancelAnimationFrame(scrollFrame);
