@@ -392,8 +392,9 @@ autoFix remains as backstop) and a space/punctuation-gated typed-word check
 in Spelling (never mid-word: fixing partial "airpor" corrupted words in the
 first version; the worker's fix path also refuses already-correct words).
 Every auto-applied fix is marked with a persistent grey wavy underline
-(`autocorrected-grammar`/`autocorrected-spelling` highlights, canvas
-`ink-autocorrected` fallback), positions are mapped through later edits and
+only (`autocorrected-grammar`/`autocorrected-spelling` CSS highlights; no
+canvas box — owner preference, the transient sky-blue correction flash
+already signals the moment of the fix), positions are mapped through later edits and
 dropped when the text is edited away, and Tab with the caret inside a grey
 span reverts that one fix (shadowed from re-firing by a transaction meta
 guard). Sentence-phrasing suggestions (slop, passive, long sentence) are

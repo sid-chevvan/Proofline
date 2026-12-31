@@ -111,8 +111,7 @@ export default function Grammar({ editor, enabled, edit, notice }) {
     const marksFor = (list) => list.map((issue) => ({
       from: issue.from, to: issue.to, className: 'ink-' + issue.kind,
     }));
-    const autoMarks = () => autoUndo.current.map((e) => ({ from: e.from, to: e.to, className: 'ink-autocorrected' }));
-    const repaint = () => paintInk(layer, view, [...marksFor(issues.current), ...autoMarks(), ...(flash.current || [])]);
+    const repaint = () => paintInk(layer, view, [...marksFor(issues.current), ...(flash.current || [])]);
     const paint = (list) => {
       if (CSS.highlights && window.Highlight) {
         const grammar = new Highlight();
@@ -135,7 +134,7 @@ export default function Grammar({ editor, enabled, edit, notice }) {
         if (autoHL.size) CSS.highlights.set('autocorrected-grammar', autoHL);
         else CSS.highlights.delete('autocorrected-grammar');
       }
-      paintInk(layer, view, [...marksFor(list), ...autoMarks(), ...(flash.current || [])]);
+      paintInk(layer, view, [...marksFor(list), ...(flash.current || [])]);
     };
     // Corrections get a rounded sky-blue glow for a moment, then it fades away.
     const glow = (spans) => {
