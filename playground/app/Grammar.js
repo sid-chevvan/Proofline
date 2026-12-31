@@ -405,8 +405,8 @@ export default function Grammar({ editor, enabled, edit, notice }) {
     };
 
     const rewriteReady = (event) => {
-      const { text, rewrite } = event.detail || {};
-      if (!text || !rewrite) return;
+      const { text, rewrite, mode: readyMode } = event.detail || {};
+      if (!text || !rewrite || (readyMode && readyMode !== 'rewrite')) return;
       setReadyRewrites((prev) => {
         if (prev.get(text) === rewrite) return prev;
         const next = new Map(prev);

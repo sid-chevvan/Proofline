@@ -9,7 +9,7 @@ from onnx import helper as h
 from safetensors.numpy import load_file
 
 
-def export(path):
+def export(path, layers=6, output=".cache/student.onnx"):
     weights = {
         k.replace(".gamma", ".weight").replace(".beta", ".bias"): v
         for k, v in load_file(path).items()
@@ -59,7 +59,7 @@ def export(path):
         ),
         key + "LayerNorm",
     )
-    for i in range(6):
+    for i in range(layers):
         key = f"bert.encoder.layer.{i}."
 
         def heads(name, perm, key=key, x=x):
@@ -103,8 +103,13 @@ def export(path):
     )
     model = h.make_model(graph, opset_imports=[h.make_opsetid("", 17)], ir_version=9)
     checker.check_model(model)
-    save(model, ".cache/student.onnx")
+    save(model, output)
 
 
 if __name__ == "__main__":
-    export(Path(".cache/neural/model.safetensors"))
+    import sys
+
+    src = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(".cache/neural/model.safetensors")
+    layers = int(sys.argv[2]) if len(sys.argv) > 2 else 6
+    output = sys.argv[3] if len(sys.argv) > 3 else ".cache/student.onnx"
+    export(src, layers, output)

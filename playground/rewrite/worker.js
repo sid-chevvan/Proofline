@@ -3,6 +3,7 @@ import { MODEL_ID, messagesFor } from './prompt.js';
 
 env.allowLocalModels = false;
 env.useBrowserCache = true;
+try { env.backends.onnx.wasm.numThreads = Math.min(4, navigator.hardwareConcurrency || 1); } catch {}
 env.backends.onnx.wasm.wasmPaths = new URL('./', self.location.href).href;
 
 let generator;

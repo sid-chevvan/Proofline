@@ -34,7 +34,9 @@ export default function Rewrite({ editor, notice }) {
   const [error, setError] = useState('');
   const [pos, setPos] = useState({ left: 16, top: 80, width: 392 });
 
-  const worker = useRef(null);
+  const slots = useRef([]); // [{w, ready, busy}] worker pool (≤2)
+  const poolSize = useRef(typeof navigator !== 'undefined' && (navigator.hardwareConcurrency || 1) >= 4 ? 2 : 1);
+  const fgSlot = useRef(-1);
   const handler = useRef(null);
   const request = useRef(0);
   const range = useRef(null);
@@ -77,6 +79,8 @@ export default function Rewrite({ editor, notice }) {
       return;
     }
     if (message.type === 'ready') {
+      const slot = slots.current[message.__slot];
+      if (slot) slot.ready = true;
       ready.current = true;
       setPhase((current) => (current === 'loading' ? 'writing' : current));
       pumpBg();
@@ -85,6 +89,8 @@ export default function Rewrite({ editor, notice }) {
     if (bgPending.current.has(message.id)) {
       const job = bgPending.current.get(message.id);
       bgPending.current.delete(message.id);
+      const js = slots.current[job.slot];
+      if (js) js.busy = Math.max(0, js.busy - 1);
       const choice = message.type === 'result' ? chooseRewrite(job.text, message.text, job.mode) : null;
       cacheSet(`${job.mode}\n${job.text}`, choice
         ? { text: choice.text, warnings: choice.warnings, hits: choice.hits } : null);
@@ -97,6 +103,10 @@ export default function Rewrite({ editor, notice }) {
       return;
     }
     if (message.id !== request.current) return;
+    if (fgSlot.current >= 0 && slots.current[fgSlot.current]) {
+      slots.current[fgSlot.current].busy = Math.max(0, slots.current[fgSlot.current].busy - 1);
+      fgSlot.current = -1;
+    }
     if (message.type === 'error') {
       setError('The local writing engine could not finish. Check your connection and try again.');
       setPhase('error');
@@ -121,24 +131,51 @@ export default function Rewrite({ editor, notice }) {
   }
   handler.current = handle;
 
-  function ensureWorker() {
-    if (!worker.current) {
+  function syncReady() {
+    ready.current = slots.current.some((s) => s?.ready);
+  }
+
+  function ensureSlot(i) {
+    if (!slots.current[i]) slots.current[i] = { w: null, ready: false, busy: 0 };
+    const slot = slots.current[i];
+    if (!slot.w) {
       const next = new Worker('/rewrite/worker.js', { type: 'module' });
-      next.onmessage = (event) => handler.current?.(event.data || {});
+      next.onmessage = (event) => handler.current?.({ ...(event.data || {}), __slot: i });
       next.onerror = () => {
-        // Worker died: unwedge everything so the next request starts clean.
-        ready.current = false;
-        worker.current = null;
-        for (const job of bgPending.current.values()) {
-          cacheSet(`rewrite\n${job.text}`, null);
+        // This worker died: unwedge its jobs so the pool can retry clean.
+        slot.w = null;
+        slot.ready = false;
+        slot.busy = 0;
+        for (const [id, job] of [...bgPending.current.entries()]) {
+          if (job.slot !== i) continue;
+          bgPending.current.delete(id);
+          cacheSet(`${job.mode}\n${job.text}`, null);
         }
-        bgPending.current.clear();
-        setError('The local writing engine could not start. Check your connection and try again.');
-        setPhase('error');
+        if (fgSlot.current === i) {
+          fgSlot.current = -1;
+          setError('The local writing engine could not start. Check your connection and try again.');
+          setPhase('error');
+        }
+        syncReady();
+        pumpBg();
       };
-      worker.current = next;
+      slot.w = next;
     }
-    return worker.current;
+    return slot;
+  }
+
+  function pickSlot() {
+    const pool = poolSize.current;
+    let best = 0;
+    let bestBusy = Infinity;
+    for (let i = 0; i < pool; i++) {
+      const busy = slots.current[i]?.busy || 0;
+      if (busy < bestBusy) { bestBusy = busy; best = i; }
+    }
+    if (bestBusy > 0 && slots.current.filter(Boolean).length < pool) {
+      return slots.current.length;
+    }
+    return best;
   }
 
   function cacheSet(key, value) {
@@ -146,30 +183,54 @@ export default function Rewrite({ editor, notice }) {
     while (cache.current.size > 200) cache.current.delete(cache.current.keys().next().value);
   }
 
-  // Background pre-generation for flagged sentences. Only runs once the
-  // model is already loaded (never auto-downloads); at most 2 in flight.
+  // Background pre-generation for flagged sentences, all modes. Workers
+  // load in the background on first flag (one-time download); generation
+  // keeps every ready worker busy so results are waiting when asked.
+  function assignBg(slotIdx) {
+    const job = bgQueue.current.shift();
+    if (!job) return false;
+    bgQueued.current.delete(`${job.mode}\n${job.text}`);
+    const slot = ensureSlot(slotIdx);
+    const id = ++bgId.current;
+    bgPending.current.set(id, { text: job.text, mode: job.mode, slot: slotIdx });
+    slot.busy++;
+    slot.w.postMessage({ type: 'rewrite', id, text: job.text, mode: job.mode, sample: false });
+    return true;
+  }
+
   function pumpBg() {
-    if (!ready.current) return;
-    while (bgPending.current.size < 2 && bgQueue.current.length) {
-      const text = bgQueue.current.shift();
-      bgQueued.current.delete(text);
-      const id = ++bgId.current;
-      bgPending.current.set(id, { text, mode: 'rewrite' });
-      ensureWorker().postMessage({ type: 'rewrite', id, text, mode: 'rewrite', sample: false });
+    if (!bgQueue.current.length) return;
+    const readySlots = slots.current.map((s, i) => (s?.ready ? i : -1)).filter((i) => i >= 0);
+    if (!readySlots.length) {
+      // Nothing loaded yet: start the first worker downloading now.
+      if (!slots.current.some((s) => s?.w)) assignBg(0);
+      return;
+    }
+    while (bgQueue.current.length) {
+      readySlots.sort((a, b) => slots.current[a].busy - slots.current[b].busy);
+      const slot = readySlots[0];
+      if (slots.current[slot].busy >= 2 && slots.current.length >= poolSize.current) break;
+      if (slots.current.length < poolSize.current && slots.current[slot].busy >= 1) break;
+      if (!assignBg(slot)) break;
     }
   }
 
   function pregenerate(text) {
     const sentence = String(text || '').trim();
     if (sentence.length < 3 || sentence.length > 900) return;
-    const key = `rewrite\n${sentence}`;
-    if (cache.current.get(key)) return;
-    if (cache.current.has(key)) cache.current.delete(key);
-    if (bgQueued.current.has(sentence)) return;
-    if ([...bgPending.current.values()].some((job) => job.text === sentence)) return;
-    while (bgQueue.current.length > 20) bgQueued.current.delete(bgQueue.current.shift());
-    bgQueue.current.push(sentence);
-    bgQueued.current.add(sentence);
+    for (const item of MODES) {
+      const key = `${item.id}\n${sentence}`;
+      if (cache.current.get(key)) continue;
+      if (cache.current.has(key)) cache.current.delete(key);
+      if (bgQueued.current.has(key)) continue;
+      if ([...bgPending.current.values()].some((job) => job.text === sentence && job.mode === item.id)) continue;
+      while (bgQueue.current.length > 60) {
+        const old = bgQueue.current.shift();
+        bgQueued.current.delete(`${old.mode}\n${old.text}`);
+      }
+      bgQueue.current.push({ text: sentence, mode: item.id });
+      bgQueued.current.add(key);
+    }
     pumpBg();
   }
 
@@ -180,7 +241,11 @@ export default function Rewrite({ editor, notice }) {
     setWarnings([]);
     setHits([]);
     setProgress(0);
-    ensureWorker().postMessage({
+    const slotIdx = pickSlot();
+    const slot = ensureSlot(slotIdx);
+    fgSlot.current = slotIdx;
+    slot.busy++;
+    slot.w.postMessage({
       type: 'rewrite',
       id: ++request.current,
       text,
@@ -260,6 +325,17 @@ export default function Rewrite({ editor, notice }) {
   function regenerate(nextMode = mode, sample = true) {
     if (!originalRef.current) return;
     setMode(nextMode);
+    if (!sample) {
+      const cached = cache.current.get(`${nextMode}\n${originalRef.current}`);
+      if (cached) {
+        setRewrite(cached.text);
+        setWarnings(cached.warnings);
+        setHits(cached.hits);
+        setError('');
+        setPhase('ready');
+        return;
+      }
+    }
     requestRewrite(originalRef.current, nextMode, sample);
   }
 
@@ -350,7 +426,7 @@ export default function Rewrite({ editor, notice }) {
   }, []);
 
   useEffect(() => () => {
-    worker.current?.terminate();
+    for (const s of slots.current) s?.w?.terminate();
     clearTimeout(flashTimer.current);
   }, []);
 
@@ -383,7 +459,7 @@ export default function Rewrite({ editor, notice }) {
                 aria-selected={mode === item.id}
                 className={mode === item.id ? 'on' : ''}
                 title={item.hint}
-                onClick={() => regenerate(item.id)}
+                onClick={() => regenerate(item.id, false)}
               >
                 {item.label}
               </button>

@@ -142,12 +142,14 @@ paraphrase generation (GPU) → `refit.py → cp rank.json source/rank.json → 
 ## 3. Neural MiniLM (`training/neural.py`, `dist/neural.js`)
 
 - Backbone pinned: `sentence-transformers/all-MiniLM-L6-v2` rev `1110a243…`
-  (6 layers, hidden 384, 12×32 heads). Reference recipe (Modal H100): soft labels
+  (6 layers, hidden 384, 12×32 heads); current shipped uses
+  `all-MiniLM-L12-v2` (12 layers, same hidden/vocab, snapshot
+  `a50ef001…`). Reference recipe (Modal H100): soft labels
   `1 − teacher-human`, ≤320 tokens, BCE, AdamW 3e-5→OneCycle peak 4e-5, batch 96,
   length-bucketed batching, 3 epochs, checkpoint selected by
   `agreement − 0.3·MAE` on dev.
 - Export is a **hand-built ONNX graph** (`training/export_neural.py`): literals
-  `range(6)`, `[−1,12,32]`, 384, erf-GELU; row-wise int8 weights, FP32 arithmetic;
+  `range(layers)` (argv; default 6), `[−1,12,32]`, 384, erf-GELU; row-wise int8 weights, FP32 arithmetic;
   single unpadded `ids` input → sigmoid output. Changing backbone shape means
   editing the graph builder (L12 = change the range).
 - Packaging (`training/package_neural.py`): onnxruntime-web JS + wasm + base64
@@ -167,10 +169,19 @@ paraphrase generation (GPU) → `refit.py → cp rank.json source/rank.json → 
   TRITON_ATTN` + `enforce_eager=True` (FlashAttention 2 dies silently on Blackwell
   sm_120 during profiling). Training itself runs fine natively on Windows.
 
-Current shipped checkpoint: RAID fine-tune (`.cache/neural-raid`, init from the
-EMA-run winner `.cache/neural-local2`), exported to `dist/neural.js`.
-Dev int8 score 0.8572 (vs 0.8668 previous) but true-label metrics up everywhere —
-see §7.
+Current shipped checkpoint: **MiniLM-L12** RAID fine-tune
+(`.cache/neural-l12raid`, init from `.cache/neural-l12base` EMA winner),
+exported with `export_neural.py <path> 12` to `dist/neural.js` (60.5 MB).
+L12 base dev merit 0.8679 (float, agreement 0.8970); after RAID fine-tune,
+int8 dev agreement 0.8838 / merit 0.8509, RAID holdout AUC 0.9795, recall@1%
+0.742, human flag@0.5 40.5% — all true-label metrics beat shipped L6
+(0.9638 / 0.7120 / 45.8%; dev int8 reference 0.8572), so L12 shipped under
+the true-label gate despite the small dev-merit dip (same pattern as the
+L6 RAID swap). Browser export gate: agreement 0.9965, MAE 0.0029.
+Previous shipped L6 (`.cache/neural-raid` init `.cache/neural-local2`,
+60→46 MB bundle) backed up at `.cache/student-l6.onnx` +
+`.cache/neural.js.l6-backup`; scores backed up as
+`.cache/neural-scores.l6.json` / `.cache/offline-scores.l6.json`.
 
 ## 4. Editor behaviour (`playground/app/`)
 
@@ -290,6 +301,16 @@ fires `slop-rewrite-ready`. The Grammar card then shows a “Rewrite ready:
 <preview>” option that opens the panel instantly from cache. Foreground
 results also populate the cache. Verified in Chrome via
 `.cache/shot_pregen.py`.
+Pool + all-modes pre-generation (2026-12-31, owner direction): on first flag
+the workers start loading in the background (one-time 365 MB download; the
+panel never opens unprompted) and every flagged sentence pre-generates in
+all three modes (rewrite/shorter/simpler), so tabbing between modes is
+instant from cache and only explicit Try-again resamples. Generation runs
+on a 2-worker pool (1 on <4-core machines; each worker its own pipeline,
+least-busy routing, WASM threads ≤4 where available), per-slot crash
+recovery, queue cap 60 jobs / cache cap 200 entries, transient failures
+retry once on re-flag. Background IDs live in a separate ≥1,000,000 space
+so they can never invalidate a foreground request.
 Panel presentation (2026-12-30, owner request): the result is a single
 inline redline — deletions struck through in red, insertions highlighted in
 place (`Diff` in `Rewrite.js` renders all `diffWords` parts incl. `del`;
@@ -540,9 +561,9 @@ Backups for every shipped generation live in `.cache/` (`model-shipped-backup.js
    (RAID paraphrase/synonym, v3/v4) were tried 2026-12-30: they cure paraphrase
    blindness (AUC 0.81→0.971) but regress pooled/reserve — see §7 trade-off note.
    PAWS/MRPC remain untried; expect the same domain-shift tension.
-3. **MiniLM-L12 candidate** — same labels (teacher + RAID), export graph
-   generalized `range(6)`→`range(12)`; ship only if dev int8 ≥0.8668-class and
-   RAID holdout beats 0.9638/0.7120. Watch bundle size.
+3. **MiniLM-L12 candidate** — DONE 2026-12-31: shipped (see §3). RAID holdout
+   0.9795/0.7420 beat L6 gates; bundle 46→60.5 MB. Next neural step would be a
+   DeBERTa/ModernBERT-base-sized student, gated the same way.
 4. **M4GT-Bench external check** (GPT-4o generations; dataset via Google Drive —
    programmatic access is the annoying part) as a second never-tuned benchmark,
    to confirm RAID gains aren't generator-era-specific.

@@ -327,3 +327,15 @@ works, what was decided and why, and what to do next, from these files alone.
   sentence-initial capitalised words are still checked (Teh→The verified
   in Chrome). Completion, autocorrect, and flags were audited for context
   blindness — may/march month rule already excluded, narrowings verified.
+
+### 2026-12-31 — MiniLM-L12 shipped; all-modes background pre-generation pool
+
+- MiniLM-L12 (teacher-distilled + RAID fine-tuned, exporter generalised to
+  12 layers) replaces L6 in `dist/neural.js` (60.5 MB): RAID holdout AUC
+  0.9638→0.9795, recall@1% 0.712→0.742, human flag@0.5 45.8%→40.5%; dev
+  int8 agreement 0.8838 (merit 0.8509); browser gate 0.9965/MAE 0.0029;
+  fidelity MiniLM AUC 0.9501. L6 backed up in `.cache/`.
+- Flagged sentences now pre-generate in ALL modes (Rewrite/Shorter/Simpler)
+  in the background from first flag (one-time model download, no panel
+  opens unprompted) on a 2-worker least-busy pool with per-slot WASM
+  threads; tabs and reopens are instant from cache, Try again resamples.

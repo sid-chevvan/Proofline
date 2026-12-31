@@ -61,33 +61,33 @@
       ]
     },
     "MiniLM GPU": {
-      "human_flags": 1022,
-      "ai_flags": 1842,
-      "auc": 0.9338,
-      "recall_at_1pct": 0.5010810810810811,
-      "agreement": 0.8708108108108108,
-      "mae": 0.12994240583831917,
-      "teacher_auc": 0.9364578079687303,
-      "missed": 39,
-      "extra": 439,
+      "human_flags": 1029,
+      "ai_flags": 1848,
+      "auc": 0.9501,
+      "recall_at_1pct": 0.5540540540540541,
+      "agreement": 0.8581081081081081,
+      "mae": 0.1375551603893078,
+      "teacher_auc": 0.9410460468940446,
+      "missed": 56,
+      "extra": 469,
       "agreement_interval": [
-        0.8602702702702703,
-        0.8808108108108108
+        0.847027027027027,
+        0.8691891891891892
       ]
     },
     "MiniLM offline": {
-      "human_flags": 1011,
-      "ai_flags": 1840,
-      "auc": 0.9338,
-      "recall_at_1pct": 0.5113513513513513,
-      "agreement": 0.8727027027027027,
-      "mae": 0.12842337424610756,
-      "teacher_auc": 0.9372511085193124,
-      "missed": 42,
-      "extra": 429,
+      "human_flags": 1028,
+      "ai_flags": 1848,
+      "auc": 0.9504,
+      "recall_at_1pct": 0.5491891891891892,
+      "agreement": 0.8567567567567568,
+      "mae": 0.1372697961509292,
+      "teacher_auc": 0.9408475575799605,
+      "missed": 59,
+      "extra": 471,
       "agreement_interval": [
-        0.8624324324324324,
-        0.8827027027027027
+        0.845945945945946,
+        0.8675743243243244
       ]
     },
     "EcoGPT": {
@@ -152,26 +152,26 @@
       "extra": 32
     },
     "MiniLM GPU": {
-      "human_flags": 49,
-      "ai_flags": 499,
+      "human_flags": 44,
+      "ai_flags": 500,
       "auc": 0.998,
-      "recall_at_1pct": 0.962,
-      "agreement": 0.948,
-      "mae": 0.05801040997743756,
-      "teacher_auc": 0.9955494364754098,
-      "missed": 8,
-      "extra": 44
+      "recall_at_1pct": 0.98,
+      "agreement": 0.956,
+      "mae": 0.05664609551357031,
+      "teacher_auc": 0.9968862064549181,
+      "missed": 6,
+      "extra": 38
     },
     "MiniLM offline": {
-      "human_flags": 48,
-      "ai_flags": 499,
-      "auc": 0.998,
-      "recall_at_1pct": 0.962,
-      "agreement": 0.949,
-      "mae": 0.057008416819858555,
-      "teacher_auc": 0.9955974641393442,
-      "missed": 8,
-      "extra": 43
+      "human_flags": 47,
+      "ai_flags": 500,
+      "auc": 0.9979,
+      "recall_at_1pct": 0.98,
+      "agreement": 0.953,
+      "mae": 0.05693043033356667,
+      "teacher_auc": 0.9969062179815573,
+      "missed": 6,
+      "extra": 41
     },
     "EcoGPT": {
       "human_flags": 12,
@@ -231,26 +231,26 @@
       "extra": 35
     },
     "MiniLM GPU": {
-      "human_flags": 62,
-      "ai_flags": 199,
-      "auc": 0.9829,
-      "recall_at_1pct": 0.835,
-      "agreement": 0.7525,
-      "mae": 0.2655805928338394,
-      "teacher_auc": 0.9800290486564998,
+      "human_flags": 123,
+      "ai_flags": 200,
+      "auc": 0.9641,
+      "recall_at_1pct": 0.475,
+      "agreement": 0.5975,
+      "mae": 0.373762675560467,
+      "teacher_auc": 0.9654787841062351,
       "missed": 0,
-      "extra": 99
+      "extra": 161
     },
     "MiniLM offline": {
-      "human_flags": 59,
-      "ai_flags": 198,
-      "auc": 0.9827,
-      "recall_at_1pct": 0.815,
-      "agreement": 0.7625,
-      "mae": 0.257835328091979,
-      "teacher_auc": 0.9797696856520386,
+      "human_flags": 121,
+      "ai_flags": 200,
+      "auc": 0.9648,
+      "recall_at_1pct": 0.475,
+      "agreement": 0.6025,
+      "mae": 0.3702692792003155,
+      "teacher_auc": 0.9657900197115883,
       "missed": 0,
-      "extra": 95
+      "extra": 159
     },
     "EcoGPT": {
       "human_flags": 0,
@@ -311,25 +311,25 @@
     },
     "MiniLM GPU": {
       "human_flags": 144,
-      "ai_flags": 160,
-      "auc": 0.9236,
-      "recall_at_1pct": 0.5185185185185185,
-      "agreement": 0.8580246913580247,
-      "mae": 0.13662623884422173,
-      "teacher_auc": 0.8352992957746479,
-      "missed": 13,
-      "extra": 33
+      "ai_flags": 161,
+      "auc": 0.9081,
+      "recall_at_1pct": 0.5617283950617284,
+      "agreement": 0.8796296296296297,
+      "mae": 0.1150146926532557,
+      "teacher_auc": 0.8699823943661972,
+      "missed": 9,
+      "extra": 30
     },
     "MiniLM offline": {
-      "human_flags": 143,
-      "ai_flags": 160,
-      "auc": 0.9233,
-      "recall_at_1pct": 0.47530864197530864,
-      "agreement": 0.8611111111111112,
-      "mae": 0.13731767162217035,
-      "teacher_auc": 0.8345950704225352,
-      "missed": 13,
-      "extra": 32
+      "human_flags": 142,
+      "ai_flags": 161,
+      "auc": 0.9089,
+      "recall_at_1pct": 0.5617283950617284,
+      "agreement": 0.8796296296296297,
+      "mae": 0.11536754086621012,
+      "teacher_auc": 0.867605633802817,
+      "missed": 10,
+      "extra": 29
     },
     "EcoGPT": {
       "human_flags": 123,
@@ -389,26 +389,26 @@
       "extra": 19
     },
     "MiniLM GPU": {
-      "human_flags": 33,
-      "ai_flags": 196,
-      "auc": 0.9934,
-      "recall_at_1pct": 0.8636363636363636,
-      "agreement": 0.9040404040404041,
-      "mae": 0.10755475756868418,
-      "teacher_auc": 0.9921434584087953,
-      "missed": 3,
-      "extra": 35
+      "human_flags": 41,
+      "ai_flags": 198,
+      "auc": 0.9975,
+      "recall_at_1pct": 0.9292929292929293,
+      "agreement": 0.8888888888888888,
+      "mae": 0.12185387900563126,
+      "teacher_auc": 0.9950003826237789,
+      "missed": 1,
+      "extra": 43
     },
     "MiniLM offline": {
-      "human_flags": 30,
-      "ai_flags": 196,
-      "auc": 0.9935,
-      "recall_at_1pct": 0.8686868686868687,
-      "agreement": 0.9116161616161617,
-      "mae": 0.1025364049634548,
-      "teacher_auc": 0.9921434584087953,
-      "missed": 3,
-      "extra": 32
+      "human_flags": 42,
+      "ai_flags": 198,
+      "auc": 0.9974,
+      "recall_at_1pct": 0.9292929292929293,
+      "agreement": 0.8863636363636364,
+      "mae": 0.12212541778918469,
+      "teacher_auc": 0.9949493661199398,
+      "missed": 1,
+      "extra": 44
     },
     "EcoGPT": {
       "human_flags": 1,
@@ -468,26 +468,26 @@
       "extra": 80
     },
     "MiniLM GPU": {
-      "human_flags": 170,
+      "human_flags": 159,
       "ai_flags": 200,
-      "auc": 0.9529,
-      "recall_at_1pct": 0.58,
-      "agreement": 0.715,
-      "mae": 0.1887561363965273,
-      "teacher_auc": 0.8538042868364942,
+      "auc": 0.9589,
+      "recall_at_1pct": 0.73,
+      "agreement": 0.7425,
+      "mae": 0.1917853124741912,
+      "teacher_auc": 0.8762765121759624,
       "missed": 5,
-      "extra": 109
+      "extra": 98
     },
     "MiniLM offline": {
-      "human_flags": 168,
+      "human_flags": 160,
       "ai_flags": 200,
-      "auc": 0.9541,
-      "recall_at_1pct": 0.58,
-      "agreement": 0.715,
-      "mae": 0.18763053327727316,
-      "teacher_auc": 0.85444955672764,
-      "missed": 6,
-      "extra": 108
+      "auc": 0.9595,
+      "recall_at_1pct": 0.725,
+      "agreement": 0.745,
+      "mae": 0.19104933685910702,
+      "teacher_auc": 0.8772864998316686,
+      "missed": 4,
+      "extra": 98
     },
     "EcoGPT": {
       "human_flags": 67,
@@ -547,26 +547,26 @@
       "extra": 118
     },
     "MiniLM GPU": {
-      "human_flags": 564,
-      "ai_flags": 588,
-      "auc": 0.7584,
-      "recall_at_1pct": 0.09661016949152543,
-      "agreement": 0.8906779661016949,
-      "mae": 0.13066374114361862,
-      "teacher_auc": 0.8343422608841704,
-      "missed": 10,
-      "extra": 119
+      "human_flags": 518,
+      "ai_flags": 589,
+      "auc": 0.8611,
+      "recall_at_1pct": 0.08135593220338982,
+      "agreement": 0.8864406779661017,
+      "mae": 0.11912703915857663,
+      "teacher_auc": 0.834576705320839,
+      "missed": 35,
+      "extra": 99
     },
     "MiniLM offline": {
-      "human_flags": 563,
-      "ai_flags": 587,
-      "auc": 0.7585,
-      "recall_at_1pct": 0.1016949152542373,
-      "agreement": 0.8889830508474577,
-      "mae": 0.13125117065417566,
-      "teacher_auc": 0.8367986787131451,
-      "missed": 12,
-      "extra": 119
+      "human_flags": 516,
+      "ai_flags": 589,
+      "auc": 0.8608,
+      "recall_at_1pct": 0.06440677966101695,
+      "agreement": 0.8830508474576271,
+      "mae": 0.11923696636943494,
+      "teacher_auc": 0.8351470701443757,
+      "missed": 38,
+      "extra": 100
     },
     "EcoGPT": {
       "human_flags": 453,
