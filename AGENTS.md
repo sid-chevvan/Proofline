@@ -339,3 +339,11 @@ works, what was decided and why, and what to do next, from these files alone.
   in the background from first flag (one-time model download, no panel
   opens unprompted) on a 2-worker least-busy pool with per-slot WASM
   threads; tabs and reopens are instant from cache, Try again resamples.
+
+### 2026-12-31 — Arrows, chevrons, and X converted to stroke morphs
+
+- X, all four arrows, and chevrons now render through the Morph rod system
+  (1.75 stroke, spring between states) instead of hover-animated heroicons;
+  dropdown toggles (Select, Sidebar) wire open state so chevrons spring
+  chevDown↔chevUp on a single mounted instance. Verified in Chrome by
+  reading rod endpoints across open/close.

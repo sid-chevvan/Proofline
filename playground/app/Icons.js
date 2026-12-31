@@ -1,14 +1,7 @@
 import { memo, useEffect, useLayoutEffect, useRef } from 'react';
-import { ArrowDownIcon } from '@heroicons-animated/react/arrow-down';
-import { ArrowLeftIcon } from '@heroicons-animated/react/arrow-left';
-import { ArrowRightIcon } from '@heroicons-animated/react/arrow-right';
-import { ArrowUpIcon } from '@heroicons-animated/react/arrow-up';
 import { BoldIcon } from '@heroicons-animated/react/bold';
 import { BookOpenIcon } from '@heroicons-animated/react/book-open';
 import { CheckIcon } from '@heroicons-animated/react/check';
-import { ChevronDownIcon } from '@heroicons-animated/react/chevron-down';
-import { ChevronRightIcon } from '@heroicons-animated/react/chevron-right';
-import { ChevronUpIcon } from '@heroicons-animated/react/chevron-up';
 import { ChevronUpDownIcon } from '@heroicons-animated/react/chevron-up-down';
 import { CodeBracketIcon } from '@heroicons-animated/react/code-bracket';
 import { DocumentDuplicateIcon } from '@heroicons-animated/react/document-duplicate';
@@ -61,7 +54,6 @@ import { TrashIcon } from '@heroicons-animated/react/trash';
 import { UnderlineIcon } from '@heroicons-animated/react/underline';
 import { ArrowUturnLeftIcon } from '@heroicons-animated/react/arrow-uturn-left';
 import { LanguageIcon } from '@heroicons-animated/react/language';
-import { XMarkIcon } from '@heroicons-animated/react/x-mark';
 // Keep precise glyphs for specialist actions missing from the animated set.
 export { Pin, PinOff, History, Timer, Target, Bot, SendHorizontal, Maximize, Minimize, Library, RotateCcw, Command as CommandIcon, CornerDownLeft, AlignCenter, AlignJustify, AlignLeft, AlignRight, BetweenHorizontalStart, CaseSensitive, Columns2, Columns3, Columns4, Eraser, GripVertical, Heading4, Heading5, Heading6, IndentDecrease, IndentIncrease, LoaderCircle, PanelTop, Quote, RemoveFormatting, Rows3, Sigma, Sparkles, SquareCheckBig, Subscript, Superscript, TableCellsMerge, TableCellsSplit, TextCursorInput, TextQuote, Type, WrapText } from 'lucide-react';
 
@@ -95,16 +87,27 @@ function animated(Glyph) {
   });
 }
 
-export const ArrowDown = animated(ArrowDownIcon);
-export const ArrowLeft = animated(ArrowLeftIcon);
-export const ArrowRight = animated(ArrowRightIcon);
-export const ArrowUp = animated(ArrowUpIcon);
+// Arrows, chevrons and close are stroke morphs (same 1.75 stroke system as
+// Morph below): state changes spring between rod configurations.
+function morphIcon(state) {
+  return memo(function Icon({ size = 18, color, className = '' }) {
+    return (
+      <div className={'glyph ' + className} aria-hidden="true" style={{ color }}>
+        <Morph state={state} size={size} />
+      </div>
+    );
+  });
+}
+export const ArrowDown = morphIcon('arrowDown');
+export const ArrowLeft = morphIcon('arrowLeft');
+export const ArrowRight = morphIcon('arrowRight');
+export const ArrowUp = morphIcon('arrowUp');
 export const Bold = animated(BoldIcon);
 export const BookOpen = animated(BookOpenIcon);
 export const Check = animated(CheckIcon);
-export const ChevronDown = animated(ChevronDownIcon);
-export const ChevronRight = animated(ChevronRightIcon);
-export const ChevronUp = animated(ChevronUpIcon);
+export const ChevronDown = morphIcon('chevDown');
+export const ChevronRight = morphIcon('chevRight');
+export const ChevronUp = morphIcon('chevUp');
 export const ChevronsUpDown = animated(ChevronUpDownIcon);
 export const Code = animated(CodeBracketIcon);
 export const CodeXml = animated(CodeBracketIcon);
@@ -158,7 +161,7 @@ export const Trash2 = animated(TrashIcon);
 export const Underline = animated(UnderlineIcon);
 export const Undo2 = animated(ArrowUturnLeftIcon);
 export const WholeWord = animated(LanguageIcon);
-export const X = animated(XMarkIcon);
+export const X = morphIcon('close');
 
 // Stroke morphs (icon-morphs): three rods on a 24 grid; each rod moves its
 // centre, angle and length on a critically damped spring (320 ms), so the
@@ -173,6 +176,10 @@ const RODS = {
   arrowRight: [[12, 12, 14, 0], [16.5, 9, 6, 45], [16.5, 15, 6, -45]],
   chevDown: [[9, 10, 7, 45], [15, 10, 7, -45], [12, 12, 0, 0]],
   chevUp: [[9, 14, 7, -45], [15, 14, 7, 45], [12, 12, 0, 0]],
+  chevRight: [[10, 9, 8.5, 45], [10, 15, 8.5, -45], [12, 12, 0, 0]],
+  arrowLeft: [[12, 12, 14, 0], [9.5, 10.5, 6, 31], [9.5, 13.5, 6, -31]],
+  arrowUp: [[12, 12, 14, 90], [10.5, 9.5, 6, 59], [13.5, 9.5, 6, 121]],
+  arrowDown: [[12, 12, 14, 90], [10.5, 14.5, 6, -59], [13.5, 14.5, 6, 59]],
 };
 const rodEnds = ([x, y, len, deg]) => {
   const a = (deg * Math.PI) / 180, dx = Math.cos(a) * len / 2, dy = Math.sin(a) * len / 2;

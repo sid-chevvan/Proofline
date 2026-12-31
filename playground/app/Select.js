@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, ChevronDown } from './Icons';
+import { Check, Morph } from './Icons';
 
 // A branded dropdown that replaces the browser's default <select> list.
 export default function Select({ label, value, options, onChange, placeholder, disabled, className = '' }) {
@@ -59,7 +59,7 @@ export default function Select({ label, value, options, onChange, placeholder, d
       <button type="button" ref={trigger} className={'select ' + className} role="combobox" aria-label={label}
         aria-haspopup="listbox" aria-expanded={open} aria-controls={open ? id : undefined} disabled={disabled}
         data-placeholder={!current || undefined} onMouseDown={keep} onClick={() => (open ? setOpen(false) : show())} onKeyDown={key}>
-        <span>{current?.label ?? placeholder ?? ''}</span><ChevronDown className="chev" />
+        <span>{current?.label ?? placeholder ?? ''}</span><span className="glyph chev"><Morph state={open ? 'chevUp' : 'chevDown'} /></span>
       </button>
       {open && box && host && createPortal(
         <div className="select-menu" id={id} role="listbox" aria-label={label} ref={list} onMouseDown={keep}

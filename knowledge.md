@@ -331,6 +331,13 @@ replacement when the caret is inside the span (`applyAtCaret`); verified in
 Chrome via `.cache/shot_hover_preview.py` (preview appears at the span,
 clears on move-away, card has no change row, Tab rewrites the text).
 Spelling's wavy underlines keep their own click menu (separate component).
+Icons (`Icons.js`): arrows, chevrons, and X are stroke morphs on the same
+3-rod spring system as menu/plus/check/send (states arrowUp/Down/Left/Right,
+chevDown/Up/Right, close); dropdown toggles (Select, Sidebar New-draft) wire
+the open state so the chevron springs between chevDown/chevUp on one mounted
+instance. Other icons remain hover-animated heroicons or precise Lucide
+glyphs in the same `.glyph` slot. Verified in Chrome: Select chevron rod
+endpoints change on open and spring back on close.
 
 Completion intent (fixed 2026-12-30): ghost completion predicts what the user
 is writing and is *not* slop-censored — the anti-slop skip that steered

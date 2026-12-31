@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { askConfirm } from './Problem';
 import {
   Monitor, Check, ChevronRight, Ellipsis, FileCode2, FileText, FileUp, Folder, FolderPlus,
-  Palette, PanelLeft, Plus, ChevronDown, FolderOpen, Search, SquarePen, Trash2, X, Pin, PinOff, History, BookOpen,
+  Palette, PanelLeft, Plus, Morph, FolderOpen, Search, SquarePen, Trash2, X, Pin, PinOff, History, BookOpen,
 } from './Icons';
 import { soundEnabled, setSoundEnabled } from './Sound';
 
@@ -204,7 +204,7 @@ export default function Sidebar({ files: disk, openDisk, docs, visible, toggle, 
           <div className="new-draft" data-open={newOpen}
             onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setNewOpen(false); }}
             onKeyDown={(e) => { if (e.key === 'Escape' && newOpen) { e.stopPropagation(); setNewOpen(false); } }}>
-            <button aria-expanded={newOpen} aria-haspopup="menu" onClick={() => setNewOpen((o) => !o)}><SquarePen />New draft<ChevronDown className="chev" /></button>
+            <button aria-expanded={newOpen} aria-haspopup="menu" onClick={() => setNewOpen((o) => !o)}><SquarePen />New draft<span className="glyph chev"><Morph state={newOpen ? 'chevUp' : 'chevDown'} /></span></button>
             {newOpen && (
               <div className="new-choices" role="menu">
                 <button role="menuitem" autoFocus onClick={() => { setNewOpen(false); setQuery(''); create(false); }}><SquarePen />Text<small>Write freely</small></button>
