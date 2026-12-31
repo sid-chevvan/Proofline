@@ -319,3 +319,11 @@ works, what was decided and why, and what to do next, from these files alone.
   is off, rewrite download progress aggregates across files.
 - Verified: tests 21/21, coverage audit 100% + clean-v2 deletes 0, Chrome
   checks for previews/amongst/pre-generation, build passes.
+
+### 2026-12-30 — Context-aware spelling: mid-sentence names skipped
+
+- Capitalised words mid-sentence are treated as proper nouns and not
+  flagged (Priya/Kwame no longer get “Oriya”/“Knave” suggestions);
+  sentence-initial capitalised words are still checked (Teh→The verified
+  in Chrome). Completion, autocorrect, and flags were audited for context
+  blindness — may/march month rule already excluded, narrowings verified.

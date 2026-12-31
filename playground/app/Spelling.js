@@ -33,6 +33,20 @@ function tokens(doc, known) {
       if (word.length < 2 || word.length > 32 || known.has(keyFor(word)) ||
           /^[A-Z]+$|[a-z][A-Z]/.test(word) ||
           /[\p{L}]/u.test((clean[match.index-1] || '') + (clean[match.index+word.length] || ''))) continue;
+      // Mid-sentence capitalised words are proper nouns until proven otherwise
+      // ("Priya", "Kwame") — the dictionary can't know every name, and
+      // guessing ("Oriya", "Knave") is worse than silence. Sentence-initial
+      // capitalised words are still checked.
+      if (/^[A-Z][a-z]+$/.test(word)) {
+        let at = match.index - 1;
+        while (at >= 0 && clean[at] === ' ') at--;
+        if (at >= 0 && '"’”\])'.includes(clean[at])) {
+          at--;
+          while (at >= 0 && clean[at] === ' ') at--;
+        }
+        const sentenceStart = at < 0 || /[.!?]/.test(clean[at]);
+        if (!sentenceStart) continue;
+      }
       const from = pos + 1 + match.index;
       found.push({word, from, to:from+word.length});
     }

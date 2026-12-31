@@ -345,7 +345,17 @@ plough, draught, manoeuvre, ageing, queueing, mum…) is correct, and the
 suggestion pool includes trailing-stem candidates (“amongst”→“among”) so
 distant words no longer win by default. Verified in Chrome: “amongst /
 colour / grey” unflagged, no “monist” chip.
-Swarm spelling/grammar pass (2026-12-30): British `-ll-` forms (travelled,
+Context awareness across subsystems (2026-12-30): completion uses preceding
+sentences (above); autocorrect fires only near the caret with abbreviation/
+ellipsis/initial guards and context-narrowed your/they're rules; slop flags
+are sentence-length gated (SOFT/STRONG) with literal-use guards; spelling
+tokenisation masks URLs/emails/code/link marks, skips slang and contractions
+without apostrophes (grammar's job), and skips mid-sentence capitalised
+words as proper nouns (sentence-initial capitalised words are still checked
+— “Teh”→“The” verified, “Kwame” mid-sentence no longer flagged; a name at
+sentence start remains indistinguishable from a typo, as in every speller).
+Month-name capitalization deliberately excludes may/march (modal/verb
+ambiguity). Swarm spelling/grammar pass (2026-12-30): British `-ll-` forms (travelled,
 cancelling, enrolment, fulfil…) now accepted via consonant-dedup variants
 (plus defence/licence/sceptical/whisky/leant/spilt… in EXTRA and ce↔se,
 scept→skept transforms); double contractions (couldn't've) accepted via
