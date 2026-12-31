@@ -347,3 +347,12 @@ works, what was decided and why, and what to do next, from these files alone.
   dropdown toggles (Select, Sidebar) wire open state so chevrons spring
   chevDown↔chevUp on a single mounted instance. Verified in Chrome by
   reading rod endpoints across open/close.
+
+### 2026-12-31 — While-typing autocorrect with grey marks and Tab undo
+
+- Safe grammar fixes and gated spelling fixes now apply as you type (no
+  going back to hunt them down), except sentence-phrasing suggestions
+  which stay advisory. Auto-applied fixes carry a persistent grey wavy
+  underline; Tab with the caret inside a grey span reverts just that fix.
+  Mid-word application is explicitly gated out (it corrupted words in the
+  first version). Verified in Chrome end to end.

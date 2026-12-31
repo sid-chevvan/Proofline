@@ -82,6 +82,8 @@ export default function Spelling({ editor, enabled, edit, notice }) {
       return () => {editor.view.dom.spellcheck = false;};
     }
     let timer, frame, revision = 0, request = 0, matches = [], current, suggestion, all, pendingNext = false, tabAccept = false;
+    let autoFixed = []; // auto-applied spelling fixes: {from,to,original,replacement} (grey, Tab reverts)
+    let lastTyped = false;
     const worker = new Worker(new URL('./spelling.worker.js', import.meta.url));
     const { view } = editor;
     const dom = view.dom;
@@ -136,7 +138,59 @@ export default function Spelling({ editor, enabled, edit, notice }) {
       const ranges = new Highlight();
       for (const match of matches) ranges.add(rangeFor(view,match));
       CSS.highlights.set(highlight,ranges);
+      const autoHL = new Highlight();
+      for (const e of autoFixed) {
+        try { autoHL.add(rangeFor(view,e)); } catch {}
+      }
+      if (autoHL.size) CSS.highlights.set('autocorrected-spelling', autoHL);
+      else CSS.highlights.delete('autocorrected-spelling');
       setCount(matches.length);
+    }
+    // Just-completed word: apply the worker's gated fix automatically
+    // (common typos / one-edit same-letter only), marked grey.
+    function requestAutoFix(m) {
+      if (autoFixed.some((e) => e.from === m.from && e.original === m.word)) return;
+      const id = ++request;
+      const once = ({data}) => {
+        if (!data.fixes || data.id !== id) return;
+        worker.removeEventListener('message', once);
+        const fix = data.fixes[m.word];
+        if (!fix) return;
+        if (editor.state.doc.textBetween(m.from, m.to) !== m.word) return;
+        view.dispatch(editor.state.tr.insertText(fix, m.from, m.to).setMeta('spellAutoUndo', true));
+        autoFixed.push({ from: m.from, to: m.from + fix.length, original: m.word, replacement: fix });
+        flash([{ from: m.from, to: m.from + fix.length }]);
+        paint();
+      };
+      worker.addEventListener('message', once);
+      worker.postMessage({fix: [m.word], id});
+    }
+    function maybeAutoFix() {
+      if (!lastTyped || !editor.isFocused) return;
+      const caret = editor.state.selection.from;
+      const m = matches.find((x) => x.to <= caret && caret - x.to <= 12 &&
+        !autoFixed.some((e) => e.from === x.from && e.original === x.word));
+      if (m) requestAutoFix(m);
+    }
+    // Immediate path: a typed space/punctuation completing a word requests
+    // its gated fix right away (scan backstop keeps caret-proximity rules).
+    function typedWordFix() {
+      if (!editor.isFocused) return;
+      const doc = editor.state.doc;
+      const caret = editor.state.selection.from;
+      if (caret === 0) return;
+      // Only when a word was just completed by space/punctuation — never
+      // mid-word (fixing "airpor" while typing corrupts the word).
+      if (/[A-Za-z'’]/.test(doc.textBetween(caret - 1, caret))) return;
+      let end = caret;
+      if (end > 0 && doc.textBetween(end - 1, end) === ' ') end--;
+      let start = end;
+      while (start > 0 && /[A-Za-z'’]/.test(doc.textBetween(start - 1, start))) start--;
+      if (start >= end || end - start < 2) return;
+      const word = doc.textBetween(start, end);
+      const m = matches.find((x) => x.from === start && x.to === end && x.word === word)
+        || { word, from: start, to: end };
+      requestAutoFix(m);
     }
     function scan() {
       clearTimeout(timer);
@@ -152,6 +206,13 @@ export default function Spelling({ editor, enabled, edit, notice }) {
         }
         return;
       }
+      if (autoFixed.length) {
+        autoFixed = autoFixed
+          .map((e) => ({ ...e, from: transaction.mapping.map(e.from, 1), to: transaction.mapping.map(e.to, -1) }))
+          .filter((e) => e.to > e.from && editor.state.doc.textBetween(e.from, e.to) === e.replacement);
+      }
+      lastTyped = !transaction.getMeta('spellAutoUndo') &&
+        transaction.steps.some((s) => s.slice && s.slice.content.size > 0 && s.slice.content.size <= 24);
       hide();
       revision++;
       clearTimeout(fadeTimer);
@@ -164,6 +225,7 @@ export default function Spelling({ editor, enabled, edit, notice }) {
             transaction.doc.textBetween(m.from,m.to) === m.word);
         requestAnimationFrame(() => { if (!editor.isDestroyed && api.current) paint(); });
       }
+      if (lastTyped) requestAnimationFrame(() => { if (!editor.isDestroyed && api.current) typedWordFix(); });
       clearTimeout(timer);
       timer = setTimeout(scan,330);
     }
@@ -181,6 +243,7 @@ export default function Spelling({ editor, enabled, edit, notice }) {
         const errors = new Set(data.errors);
         matches = all.filter(t => errors.has(t.word));
         paint();
+        maybeAutoFix();
         if (pendingNext) {
           pendingNext = false;
           if (matches.length) next.current(); else notice('No spelling errors found');
@@ -292,6 +355,15 @@ export default function Spelling({ editor, enabled, edit, notice }) {
       }
       if (e.key === 'Tab') {
         if (document.querySelector('.writing-menu')) return;
+        const caretPos = editor.state.selection.from;
+        const hit = editor.state.selection.empty && autoFixed.find((x) => x.from <= caretPos && caretPos <= x.to);
+        if (hit) {
+          autoFixed = autoFixed.filter((x) => x !== hit);
+          view.dispatch(view.state.tr.insertText(hit.original, hit.from, hit.to).setMeta('spellAutoUndo', true));
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          return;
+        }
         if (suggestion?.choices.length) { accept(suggestion.index); }
         else {
           const {from,empty} = editor.state.selection;
@@ -343,6 +415,7 @@ export default function Spelling({ editor, enabled, edit, notice }) {
       window.removeEventListener('resize',resize);
       editor.off('transaction',changed);
       CSS.highlights.delete(highlight);
+      CSS.highlights.delete('autocorrected-spelling');
       paintInk(inkLayer, view, []);
       delete dom.slopSpell;
       api.current = null;

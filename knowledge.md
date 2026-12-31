@@ -383,7 +383,23 @@ words as proper nouns (sentence-initial capitalised words are still checked
 — “Teh”→“The” verified, “Kwame” mid-sentence no longer flagged; a name at
 sentence start remains indistinguishable from a typo, as in every speller).
 Month-name capitalization deliberately excludes may/march (modal/verb
-ambiguity). Swarm spelling/grammar pass (2026-12-30): British `-ll-` forms (travelled,
+ambiguity).
+While-typing autocorrect (2026-12-31, owner direction): safe grammar titles
+(AUTO_TITLES incl. Loose or lose, Disguised characters) and gated spelling
+fixes apply immediately as words complete — via a caret-local pass on each
+typed transaction per block (`tryAutoFixNow` in Grammar.js; the scan-based
+autoFix remains as backstop) and a space/punctuation-gated typed-word check
+in Spelling (never mid-word: fixing partial "airpor" corrupted words in the
+first version; the worker's fix path also refuses already-correct words).
+Every auto-applied fix is marked with a persistent grey wavy underline
+(`autocorrected-grammar`/`autocorrected-spelling` highlights, canvas
+`ink-autocorrected` fallback), positions are mapped through later edits and
+dropped when the text is edited away, and Tab with the caret inside a grey
+span reverts that one fix (shadowed from re-firing by a transaction meta
+guard). Sentence-phrasing suggestions (slop, passive, long sentence) are
+never auto-applied. Verified in Chrome: typing "I cant go to the the airport
+tomarrow morning." yields "I can't go to the airport tomorrow morning." with
+3 grey marks; Tab in "tomorrow" restores "tomarrow". Swarm spelling/grammar pass (2026-12-30): British `-ll-` forms (travelled,
 cancelling, enrolment, fulfil…) now accepted via consonant-dedup variants
 (plus defence/licence/sceptical/whisky/leant/spilt… in EXTRA and ce↔se,
 scept→skept transforms); double contractions (couldn't've) accepted via

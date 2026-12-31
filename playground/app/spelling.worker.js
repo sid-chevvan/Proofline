@@ -147,6 +147,7 @@ self.onmessage = async ({data}) => {
       // never a capitalised proper noun for a lowercase word.
       const DENY_FIX = new Set(['cumming']);
       const fixes = Object.fromEntries(fix.map((w) => {
+        if (correct(spell, w)) return [w, null];
         const top = best(spell, w)[0] || null;
         if (!top || DENY_FIX.has(top.toLowerCase())) return [w, null];
         const known = Object.hasOwn(common, w.toLowerCase());

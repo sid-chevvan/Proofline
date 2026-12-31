@@ -15,7 +15,7 @@ const AUTO_TITLES = new Set([
   'Subject and verb', 'Past participle', 'There is / there are', 'Repeated word',
   'Capitalization', 'Pronoun I', 'Its or it’s', 'Their or there',
   'Common word', 'Your or you’re', 'There or they’re', 'These kind of',
-  'Fewer / less', 'Amount or number',
+  'Fewer / less', 'Amount or number', 'Loose or lose', 'Disguised characters',
 ]);
 const layers = ['.commands', 'dialog[open]', '.formula', '.problem-pop', '.spelling-menu', '.selection-tools'];
 const blocked = () => layers.some((selector) => {
@@ -60,6 +60,7 @@ export default function Grammar({ editor, enabled, edit, notice }) {
   const hoverKey = useRef(null);
   const issues = useRef([]);
   const ignored = useRef(new Set());
+  const autoUndo = useRef([]); // auto-applied grammar fixes: {from,to,original,replacement} (grey underline, Tab reverts)
   const slop = useRef(null);
   const panel = useRef(null);
   const openKey = useRef(null);
@@ -105,11 +106,13 @@ export default function Grammar({ editor, enabled, edit, notice }) {
     const clear = () => {
       CSS.highlights?.delete('grammar');
       CSS.highlights?.delete('plain-style');
+      CSS.highlights?.delete('autocorrected-grammar');
     };
     const marksFor = (list) => list.map((issue) => ({
       from: issue.from, to: issue.to, className: 'ink-' + issue.kind,
     }));
-    const repaint = () => paintInk(layer, view, [...marksFor(issues.current), ...(flash.current || [])]);
+    const autoMarks = () => autoUndo.current.map((e) => ({ from: e.from, to: e.to, className: 'ink-autocorrected' }));
+    const repaint = () => paintInk(layer, view, [...marksFor(issues.current), ...autoMarks(), ...(flash.current || [])]);
     const paint = (list) => {
       if (CSS.highlights && window.Highlight) {
         const grammar = new Highlight();
@@ -124,8 +127,15 @@ export default function Grammar({ editor, enabled, edit, notice }) {
         }
         CSS.highlights.set('grammar', grammar);
         CSS.highlights.set('plain-style', style);
+        const autoHL = new Highlight();
+        autoHL.priority = 3;
+        for (const e of autoUndo.current) {
+          try { autoHL.add(rangeFor(view, e.from, e.to)); } catch {}
+        }
+        if (autoHL.size) CSS.highlights.set('autocorrected-grammar', autoHL);
+        else CSS.highlights.delete('autocorrected-grammar');
       }
-      paintInk(layer, view, [...marksFor(list), ...(flash.current || [])]);
+      paintInk(layer, view, [...marksFor(list), ...autoMarks(), ...(flash.current || [])]);
     };
     // Corrections get a rounded sky-blue glow for a moment, then it fades away.
     const glow = (spans) => {
@@ -171,6 +181,7 @@ export default function Grammar({ editor, enabled, edit, notice }) {
       hide();
       dropFlash();
       view.dispatch(view.state.tr.insertText(value, issue.from, issue.to).setMeta('grammarAuto', true));
+      autoUndo.current.push({ from: issue.from, to: issue.from + value.length, original: issue.text, replacement: value });
       glow([{ from: issue.from, to: issue.from + value.length }]);
       return true;
     }
@@ -312,13 +323,60 @@ export default function Grammar({ editor, enabled, edit, notice }) {
       const size = step.slice.content.size;
       return size > 0 && size <= 24;
     };
+    // Immediate caret-local autocorrect on each typed transaction (the scan
+    // backstop only runs after a pause, by which time the caret has moved).
+    let autoTick = 0;
+    function tryAutoFixNow() {
+      if (!auto.current || view.composing || editor.isDestroyed) return;
+      const { from, empty } = editor.state.selection;
+      if (!empty) return;
+      const doc = editor.state.doc;
+      const $pos = doc.resolve(from);
+      if (!$pos.parent.isTextblock || $pos.parent.type.spec.code) return;
+      const blockStart = $pos.start();
+      const text = $pos.parent.textContent;
+      const caretInBlock = from - blockStart;
+      const issue = findIssues(text, slop.current)
+        .filter((i) => i.kind === 'grammar' && !i.remove && i.replacements.length === 1
+          && i.replacements[0] && AUTO_TITLES.has(i.title))
+        .filter((i) => {
+          const to = blockStart + i.to;
+          if (to > from) return false;
+          if (from - to <= 2) return true;
+          if (i.title !== 'Capitalization' && i.title !== 'Pronoun I') return false;
+          const word = /^[A-Za-z']+/.exec(text.slice(i.from))?.[0] || '';
+          const between = text.slice(i.from + word.length, caretInBlock);
+          return /^ ?[A-Za-z']* ?$/.test(between) && !/[.!?]/.test(between);
+        })
+        .sort((a, b) => b.to - a.to)[0];
+      if (!issue) return;
+      const value = issue.replacements[0];
+      const docFrom = blockStart + issue.from;
+      const docTo = blockStart + issue.to;
+      if (doc.textBetween(docFrom, docTo) !== issue.text) return;
+      if (autoUndo.current.some((e) => e.from === docFrom && e.original === issue.text)) return;
+      hide();
+      dropFlash();
+      view.dispatch(view.state.tr.insertText(value, docFrom, docTo).setMeta('grammarAuto', true));
+      autoUndo.current.push({ from: docFrom, to: docFrom + value.length, original: issue.text, replacement: value });
+      glow([{ from: docFrom, to: docFrom + value.length }]);
+    }
     const transaction = ({ transaction }) => {
       if (transaction.docChanged) {
+        if (autoUndo.current.length) {
+          autoUndo.current = autoUndo.current
+            .map((e) => ({ ...e, from: transaction.mapping.map(e.from, 1), to: transaction.mapping.map(e.to, -1) }))
+            .filter((e) => e.to > e.from && editor.state.doc.textBetween(e.from, e.to) === e.replacement);
+        }
         hide();
         clear();
         dropFlash();
         paintInk(layer, view, []);
-        if (typed(transaction) && !transaction.getMeta('grammarAuto')) pendingAuto.current = true;
+        if (typed(transaction) && !transaction.getMeta('grammarAuto') && !transaction.getMeta('grammarAutoUndo')) {
+          pendingAuto.current = true;
+          const tick = ++autoTick;
+          requestAnimationFrame(() => { if (tick === autoTick) tryAutoFixNow(); });
+        }
         schedule(pendingAuto.current ? 150 : 280);
       } else if (transaction.selectionSet) {
         cancelAnimationFrame(frame);
@@ -348,6 +406,15 @@ export default function Grammar({ editor, enabled, edit, notice }) {
         return;
       }
       if (event.key === 'Tab' && !event.shiftKey && !event.metaKey && !event.ctrlKey && !event.altKey) {
+        const { from: caret, empty } = editor.state.selection;
+        const hit = empty && autoUndo.current.find((e) => e.from <= caret && caret <= e.to);
+        if (hit) {
+          autoUndo.current = autoUndo.current.filter((e) => e !== hit);
+          view.dispatch(view.state.tr.insertText(hit.original, hit.from, hit.to).setMeta('grammarAutoUndo', true));
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          return;
+        }
         if (applyAtCaret()) {
           event.preventDefault();
           event.stopImmediatePropagation();
